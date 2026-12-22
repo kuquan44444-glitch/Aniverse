@@ -62,3 +62,32 @@ Entry tăng khoảng 4.02 kB raw vì route và logic dữ liệu mới; không p
 - PR chỉ nhắm vào `feat/animevn-cloudflare`. Không merge hoặc tạo Pages deployment; production không đổi.
 - Nếu reviewer không đồng ý: đóng PR / bỏ nhánh riêng; không cần rollback production. Nếu sau này merge thành công và deploy có lỗi: revert riêng commit PR (không reset history), production rollback về deployment `69a93961-f9f8-4b48-9a3f-0215507eac93` khi chủ duyệt.
 - Giữ nguyên nguồn chính thức, D1, auth, CSS/theme, LICENSE và credit. Không triển khai Đợt 2–5 hoặc P2-10 khi chưa duyệt.
+
+## 6. Bổ sung theo phản hồi Reviewer (22/12/2026, 21:57 ICT)
+Giữ nguyên PR #1, cùng nhánh, thêm commit trên `fe36bf5`. Base remote vẫn `26786f8`. Không merge/deploy/Đợt 2.
+
+### Cache Home khi nguồn lỗi
+- Tái hiện bằng fixture trên mã PR cũ: tải đủ thành công, tăng đồng hồ qua 301s, nguồn trả 500; assertion dữ liệu trending cũ thất bại (nhận `[]` thay vì bản cũ).
+- `Backend/services/tenrai.js`: chỉ browser truyền snapshot Home trước đó; fallback theo từng nguồn bị reject, gồm từng nhóm Top 10. Hero phụ thuộc trending/airing/popular/ranked; nếu một trong bốn nguồn lỗi thì giữ hero trước đó (nếu có), còn các hàng riêng thành công vẫn cập nhật. Dữ liệu chính thức tiếp tục qua registry hiện hành. Nguồn thành công trả [] là kết quả hợp lệ, không giữ hàng cũ. Lỗi toàn bộ nguồn khi đã có snapshot giữ snapshot partial; cold load toàn outage vẫn báo lỗi. Không thay TTL/cache upstream hoặc contract Worker; Worker không truyền snapshot.
+- `Frontend/src/redux/apifetch/GetanimeDataSlice.js`: truyền snapshot đã hoàn tất vào home(), giữ requestId guard; partial vẫn là partial (30s); genre lỗi không gia hạn cache thành công giả.
+- `Frontend/src/App.jsx`: lịch retry sau PARTIAL_TTL (30s), chỉ khi đang ở Home và tab visible; hủy timer nếu đổi route/ẩn tab; khi Back sau TTL sẽ thử lại, request cache còn hạn của từng nguồn thành công được tái sử dụng. Không polling Home ở player/route khác, không phá backoff 429. Giữ refresh layout cũ tới khi hoàn tất như PR trước.
+- `Backend/test/tenrai.test.js`: 2 test bổ sung (500/429, một nguồn lỗi, nhiều nguồn lỗi, hero và các nhóm Top 10, kết quả rỗng thành công, toàn nguồn lỗi, phục hồi). `Frontend/test/route-loading-browser.mjs`: bổ sung ca mỗi chiều rộng 390/1365. Đồng hồ fixture tiến 301s rồi 31s; mobile kiểm tra timer khi tab visible, desktop kiểm tra rời Home không retry rồi Back. 10 request lần đầu, 10 lần refresh hết TTL, 3 lần retry sau partial (chỉ nguồn lỗi có cache hết hạn), không gọi lại 7 nguồn còn fresh. Không phải số đo nguồn thật/chờ 30s trên thiết bị thật.
+
+### Kết quả cập nhật
+| Kiểm tra | PR cũ | PR bổ sung |
+|---|---:|---:|
+| Backend `node --test Backend/test/*.test.js` | 30/30 | 32/32, exit 0 |
+| Chromium Vite preview 390/1365 (5 script hiện hành) | 25 nhóm | 27 nhóm đạt, exit 0 từng script |
+| Vite build production env | 850.88 kB raw / 262.96 gzip | 852.18 kB raw / 263.40 gzip, exit 0 |
+| Worker esbuild | đạt | đạt (47.5 kB theo CLI) |
+| Lint | 44 errors, 16 warnings | 44 errors, 16 warnings (exit 1) |
+| npm audit --omit=dev | 9 | 9 (3 critical/2 high/4 moderate, exit 1) |
+
+Lệnh browser: Vite preview, `ANIVERSE_PLAYWRIGHT_MODULE=<playwright> CHROMIUM_PATH=<chromium> ANIVERSE_TEST_URL=<preview> node test/<script>.mjs`. Kết quả: official-episodes 2, scroll-regression 7, tenrai 2, account-avatar 2, route-loading 14 nhóm đạt. Chạy build local mặc định cho preview, build so sánh với production env `VITE_BACKEND_URL=https://animevn.pages.dev npm run build -- --outDir <tmp>` đạt. Không đo Safari thật/media thật.
+
+### Test AniMapper lịch sử (không sửa/xóa)
+- Dùng Git archive đúng nền `26786f8`, build Vite mặc định (script fixture chặn API port 6789). Chạy `node test/animapper-browser.mjs` với Chromium/preview: exit 1, dòng 25, width 390; actual tenrai, expected legacy. Không chạy được các bước sau assert đầu tiên nên 1365 chưa kiểm trong script này.
+- Chạy đúng script không đổi trên bản bổ sung PR #1: exit 1, cùng dòng 25, cùng actual/expected. SHA256 script ở cả hai cây: `95fe2621dcdbcf8634c87b70e5668b229ed23a1cbb75ddb169abc35a927b5fc8`.
+- Kết luận: test cũ giả định legacy mặc định và cho chọn AniMapper để search/play; nền hiện hành đã mặc định Tenrai, option AniMapper disabled (Search.jsx 18, 189–190), Worker trả 410 cho route AniMapper (pages-worker.js 32). Hỏng từ baseline, không phải hồi quy PR. Đề xuất sau duyệt: thay bằng test contract ngừng nguồn (Tenrai mặc định, AniMapper disabled, API 410 rõ ràng, không gọi/khôi phục nguồn legacy) và lưu test cũ dưới dạng archive có chú thích, hoặc giữ nguyên và ghi expected fail trong runner; không sửa hay xóa script lượt này.
+
+Cloudflare canonical đọc lại: deployment `69a93961-f9f8-4b48-9a3f-0215507eac93`, commit `26786f8`, success; production không thay đổi. Rollback riêng commit bổ sung bằng revert nếu Reviewer yêu cầu, giữ commit PR đầu; chưa cần rollback production.

@@ -136,19 +136,26 @@ export function createTenrai({fetchImpl=globalThis.fetch, now=Date.now, wait=ms=
   if(!p||!Number.isInteger(p.mal_id))throw new CatalogError(404,'Không tìm thấy nhà sản xuất.');
   return {...await animeList({producers:p.mal_id,page:pageNumber(page)}),producerName:text(name).replace(/-/g,' ')};
  }
- async function home({onProgress}={}){
+ async function home({onProgress,previous}={}){
   // Hero and verified catalog are scheduled first; other sections publish independently.
   const calls={trendingAnimes:animeList({order_by:'members_gained_7d',sort:'desc'},0),official:animeList({ids:officialMalIds.join(','),limit:officialMalIds.length},0),recent:animeList({order_by:'added',sort:'desc'},0),upcoming:top({filter:'upcoming'},0),airing:top({filter:'airing'},0),popular:top({filter:'bypopularity'},0),favorite:top({filter:'favorite'},0),completed:animeList({status:'complete',order_by:'end_date',sort:'desc'},0),ranked:top({},0),genres:genres(0)};
-  const entries=Object.entries(calls),out=Object.fromEntries(entries.map(([k])=>[k,[]]));let failed=0;
+  const entries=Object.entries(calls),out=Object.fromEntries(entries.map(([k])=>[k,[]]));
+  // The browser passes its last completed snapshot. Never extend the upstream
+  // request cache on failures, and never substitute stale data for a valid empty result.
+  const fallback={trendingAnimes:previous?.trendingAnimes,official:previous?.officialAnimes,recent:previous?.latestEpisodeAnimes,upcoming:previous?.topUpcomingAnimes,airing:previous?.topAiringAnimes,popular:previous?.mostPopularAnimes,favorite:previous?.mostFavoriteAnimes,completed:previous?.latestCompletedAnimes,ranked:previous?.top10Animes?.ranked,genres:previous?.genres};
+  const failed=new Set();
   const snapshot=()=>{
-   const spotlight=[...new Map([...out.trendingAnimes,...out.airing,...out.popular,...out.ranked].map(x=>[x.id,x])).values()].slice(0,10);
-   return {source:'tenrai',partial:failed>0,officialAnimes:out.official.filter(x=>getOfficialSeries(x.id)).map(x=>({...x,name:getOfficialSeries(x.id).title})),spotlightAnimes:spotlight,trendingAnimes:out.trendingAnimes,latestEpisodeAnimes:out.recent,topUpcomingAnimes:out.upcoming,topAiringAnimes:out.airing,mostPopularAnimes:out.popular,mostFavoriteAnimes:out.favorite,latestCompletedAnimes:out.completed,top10Animes:{ranked:out.ranked.slice(0,10),popular:out.popular.slice(0,10),favorite:out.favorite.slice(0,10)},genres:out.genres};
+   const rebuiltSpotlight=[...new Map([...out.trendingAnimes,...out.airing,...out.popular,...out.ranked].map(x=>[x.id,x])).values()].slice(0,10);
+   // Hero depends on four sources. If any fails, keep the last complete
+   // displayed hero, while independent successful rows still update.
+   const spotlight=array(previous?.spotlightAnimes).length&&['trendingAnimes','airing','popular','ranked'].some(k=>failed.has(k))?previous.spotlightAnimes:rebuiltSpotlight;
+   return {source:'tenrai',partial:failed.size>0,officialAnimes:out.official.filter(x=>getOfficialSeries(x.id)).map(x=>({...x,name:getOfficialSeries(x.id).title})),spotlightAnimes:spotlight,trendingAnimes:out.trendingAnimes,latestEpisodeAnimes:out.recent,topUpcomingAnimes:out.upcoming,topAiringAnimes:out.airing,mostPopularAnimes:out.popular,mostFavoriteAnimes:out.favorite,latestCompletedAnimes:out.completed,top10Animes:{ranked:out.ranked.slice(0,10),popular:out.popular.slice(0,10),favorite:out.favorite.slice(0,10)},genres:out.genres};
   };
   await Promise.all(entries.map(async([k,p])=>{
-   try{const value=await p;out[k]=k==='genres'?value.map(g=>g.name):value.animes;}catch{failed++;}
-   onProgress?.(snapshot(),k);
+   try{const value=await p;out[k]=k==='genres'?value.map(g=>g.name):value.animes;}catch{failed.add(k);out[k]=array(fallback[k]);}
+   onProgress?.(snapshot(),k,!failed.has(k));
   }));
-  if(!out.popular.length&&!out.airing.length&&!out.trendingAnimes.length&&!out.ranked.length)throw new CatalogError(502,'Chưa tải được danh mục anime.');
+  if(!previous&&!out.popular.length&&!out.airing.length&&!out.trendingAnimes.length&&!out.ranked.length)throw new CatalogError(502,'Chưa tải được danh mục anime.');
   return snapshot();
  }
  return {search,detail,category,genre,producer,home,genreNames:async()=> (await genres()).map(g=>g.name)};

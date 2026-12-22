@@ -43,6 +43,9 @@ function App() {
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [showGreeting, setShowGreeting] = useState(true);
     const user = useSelector(selectUser);
+    const homeExpiresAt=useSelector(state=>state.AnimeData.homeExpiresAt);
+    const homePartial=useSelector(state=>state.AnimeData.AnimeData?.data?.data?.partial===true);
+    const homeLoading=useSelector(state=>state.AnimeData.requests.home.loading);
 
 
     
@@ -90,6 +93,21 @@ function App() {
     useEffect(() => {
         if(location.pathname==='/')dispatch(fetchAnimeData());
     }, [dispatch,location.pathname]);
+
+    // Retry a partial Home only while this route is active and visible.
+    // Fresh successful source responses are reused by the request cache.
+    useEffect(() => {
+        if(location.pathname!=='/'||!homePartial||homeLoading||!homeExpiresAt)return;
+        let timer;
+        const schedule=()=>{
+            clearTimeout(timer);
+            if(document.hidden)return;
+            timer=setTimeout(()=>dispatch(fetchAnimeData()),Math.max(0,homeExpiresAt-Date.now()));
+        };
+        schedule();
+        document.addEventListener('visibilitychange',schedule);
+        return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',schedule);};
+    },[dispatch,location.pathname,homePartial,homeLoading,homeExpiresAt]);
 
     useEffect(() => {
         const userData = localStorage.getItem('user');

@@ -6,7 +6,7 @@ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePa
 const anime={mal_id:62435,title:'Fixture',rating:'PG-13',type:'TV',approved:true,episodes:12,synopsis:'Fixture',streaming:[{name:'Netflix',url:'https://www.netflix.com/title/123'},{name:'Bad',url:'https://netflix.example.invalid/watch/123'}]};
 const list=Array.from({length:20},(_,i)=>({...anime,mal_id:62435+i,title:'Anime '+i}));
 const isHome=u=>u.origin==='https://api.tenrai.org'&&!u.pathname.endsWith('/full')&&!u.searchParams.has('q')&&!u.searchParams.has('page');
-async function setup(width,held=false){
+async function setup(width,held=false,refresh=null){
  const page=await browser.newPage({viewport:{width,height:850},hasTouch:width===390,isMobile:width===390});
  const calls=[],errors=[];let release;
  const gate=new Promise(r=>release=r);
@@ -17,7 +17,12 @@ async function setup(width,held=false){
   if(u.origin==='https://api.tenrai.org'){
    const ids=u.searchParams.get('ids'),hero=u.searchParams.get('order_by')==='members_gained_7d',genres=u.pathname.includes('/genres/anime');
    if(held&&isHome(u)&&!ids&&!hero)await gate;
-   const data=u.pathname.endsWith('/full')?{...anime,mal_id:Number(u.pathname.split('/')[3])}:genres?[{mal_id:1,name:'Action'}]:ids?[anime,{...anime,mal_id:63347},{...anime,mal_id:5114}]:list;
+   const section=hero?'hero':ids?'official':genres?'genres':u.searchParams.get('filter')||u.searchParams.get('order_by')||'ranked';
+   if(refresh&&isHome(u)&&refresh.round===1&&['hero','bypopularity','ranked'].includes(section))
+    return r.fulfill({status:500,json:{error:'fixture'},headers:{'access-control-allow-origin':'*'}});
+   const offset=['hero','bypopularity','ranked','airing','favorite','added','upcoming','end_date'].indexOf(section)*100;
+   const rows=refresh?list.map((item,i)=>({...item,mal_id:item.mal_id+offset,title:section+' round '+refresh.round+' item '+i})):list;
+   const data=u.pathname.endsWith('/full')?{...anime,mal_id:Number(u.pathname.split('/')[3])}:genres?[{mal_id:1,name:'Action'}]:ids?[anime,{...anime,mal_id:63347},{...anime,mal_id:5114}]:refresh?.round===1&&section==='upcoming'?[]:rows;
    return r.fulfill({json:{data,pagination:{has_next_page:false}},headers:{'access-control-allow-origin':'*'}});
   }
   if(u.pathname.startsWith('/api/anime/official-episodes/'))return r.fulfill({json:{episodes:verifiedEpisodes(u.pathname.split('/').at(-1)),automatic:false}});
@@ -105,6 +110,55 @@ try{
    assert.equal(homeCount(calls),20,'expired Home should refresh');
    assert.equal(errors.length,0,JSON.stringify(errors));
    console.log(width+': all Home rows rendered; Back 0 repeated requests/scroll restored; expired TTL refreshes 10');await p.close();
+  }
+  {
+   // A partial refresh must not erase previously successful rows. Simulate
+   // both TTL boundaries without waiting five minutes or hitting live Tenrai.
+   const refresh={round:0};
+   const {page:p,calls,errors}=await setup(width,false,refresh);
+   await p.goto(base+'/');
+   await p.locator('#completed').waitFor();
+   await p.locator('#top10 [id="0"] h3').first().waitFor();
+   await p.waitForFunction(()=>document.querySelectorAll('.swiper').length>=8);
+   await delay(1000);
+   assert.equal(homeCount(calls),10);
+   const rowText=(id)=>p.locator(id).innerText();
+   assert.match(await rowText('#home h1'),/hero round 0/);
+   const card=p.locator('#popular a[href^="/anime/"]').first();
+   const href=await card.getAttribute('href');
+   await card.evaluate(el=>el.click());await p.waitForURL('**'+href);
+   await p.locator('[data-playback-page=true]').waitFor();
+   refresh.round=1;
+   await p.evaluate(()=>{window.__auditOffset=301000;});
+   await p.goBack();await p.waitForURL(base+'/');
+   await p.locator('#latests').getByText('added round 1 item 0',{exact:true}).first().waitFor({state:'attached',timeout:15000});
+   assert.equal(homeCount(calls),20);
+   assert.match(await rowText('#home h1'),/hero round 0/);
+   assert.match(await rowText('#popular'),/bypopularity round 0/);
+   assert.match(await rowText('#top10 [id="0"]'),/ranked round 0/);
+   assert.match(await rowText('#top10 [id="1"]'),/bypopularity round 0/);
+   assert.match(await rowText('#top10 [id="2"]'),/favorite round 1/);
+   assert.equal(await p.locator('#upcomings').count(),0,'successful empty row disappears');
+   await delay(700);assert.equal(homeCount(calls),20,'no immediate retry');
+   refresh.round=2;
+   if(width===390){
+    await p.evaluate(()=>{window.__auditOffset+=31000;document.dispatchEvent(new Event('visibilitychange'));});
+   }else{
+    const after=p.locator('#popular a[href^="/anime/"]').first();
+    const afterHref=await after.getAttribute('href');
+    await after.evaluate(el=>el.click());await p.waitForURL('**'+afterHref);
+    await p.locator('[data-playback-page=true]').waitFor();
+    await p.evaluate(()=>{window.__auditOffset+=31000;document.dispatchEvent(new Event('visibilitychange'));});
+    await delay(600);assert.equal(homeCount(calls),20,'no Home retry away from Home');
+    await p.goBack();await p.waitForURL(base+'/');
+   }
+   await p.locator('#home h1').filter({hasText:'hero round 2'}).waitFor({timeout:15000});
+   assert.match(await rowText('#popular'),/bypopularity round 2/);
+   assert.match(await rowText('#top10 [id="0"]'),/ranked round 2/);
+   assert.match(await rowText('#top10 [id="2"]'),/favorite round 1/);
+   assert.equal(homeCount(calls),23,'retry only expired failed source requests');
+   assert.equal(errors.length,0,JSON.stringify(errors));
+   console.log(width+': TTL refresh retains failed hero/popular/ranked, updates successful rows, clears valid empty row; PARTIAL_TTL retries 3 failed sources');await p.close();
   }
   {
    // Regression: progressive responses during the exit animation previously

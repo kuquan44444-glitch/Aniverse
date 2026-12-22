@@ -70,3 +70,69 @@ test('genre menu can load alone and shares cache with Home',async()=>{
  assert.equal(calls.filter(u=>u.pathname==='/v1/genres/anime').length,1);
  assert.equal(calls.length,10);
 });
+
+test('Home refresh retains only failed sections (including hero and individual top10 lists), then recovers',async()=>{
+ let clock=10000,round=0;
+ const calls=[];
+ const api=createTenrai({now:()=>clock,wait:async n=>{clock+=n},fetchImpl:async url=>{
+  const p=url.searchParams,filter=p.get('filter'),order=p.get('order_by');
+  const section=p.has('ids')?'official':url.pathname.endsWith('/genres/anime')?'genres':filter||order||'ranked';
+  calls.push(section);
+  if(round===1&&['members_gained_7d','bypopularity','ranked'].includes(section))return new Response('',{status:500});
+  if(round===2&&section==='members_gained_7d')return new Response('',{status:429,headers:{'retry-after':'1'}});
+  if(section==='genres')return json({data:[{name:'Fantasy',mal_id:10}]});
+  if(section==='official')return json({data:[{...record,mal_id:62435}]});
+  if(round===1&&section==='upcoming')return json({data:[]});
+  return json({data:[{...record,title_english:section+' '+round}]});
+ }});
+ const initial=await api.home();
+ assert.equal(initial.partial,false);assert.equal(calls.length,10);
+ clock+=301000;round=1;
+ const partial=await api.home({previous:initial});
+ assert.equal(partial.partial,true);
+ assert.deepEqual(partial.trendingAnimes,initial.trendingAnimes);
+ assert.deepEqual(partial.spotlightAnimes,initial.spotlightAnimes);
+ assert.deepEqual(partial.mostPopularAnimes,initial.mostPopularAnimes);
+ assert.deepEqual(partial.top10Animes.popular,initial.top10Animes.popular);
+ assert.deepEqual(partial.top10Animes.ranked,initial.top10Animes.ranked);
+ assert.notDeepEqual(partial.top10Animes.favorite,initial.top10Animes.favorite);
+ assert.notDeepEqual(partial.latestEpisodeAnimes,initial.latestEpisodeAnimes);
+ assert.deepEqual(partial.topUpcomingAnimes,[],'a successful empty response must replace the old row');
+ clock+=31000;round=2;
+ const before=calls.length;
+ const limited=await api.home({previous:partial});
+ assert.equal(limited.partial,true);
+ assert.deepEqual(limited.spotlightAnimes,partial.spotlightAnimes);
+ assert.deepEqual(limited.trendingAnimes,partial.trendingAnimes);
+ assert.deepEqual(limited.top10Animes.ranked,partial.top10Animes.ranked);
+ assert.ok(calls.length>before);
+ clock+=31000;round=3;
+ const recovered=await api.home({previous:limited});
+ assert.equal(recovered.partial,false);
+ assert.equal(recovered.trendingAnimes[0].name,'members_gained_7d 3');
+ assert.equal(recovered.top10Animes.ranked[0].name,'ranked 3');
+ assert.equal(recovered.top10Animes.favorite[0].name,'favorite 1','fresh successful cache remains valid');
+});
+
+test('one failed Home source does not freeze successful rows; even a full later outage retains the snapshot',async()=>{
+ let clock=10000,round=0;
+ const api=createTenrai({now:()=>clock,wait:async n=>{clock+=n},fetchImpl:async url=>{
+  const p=url.searchParams;
+  if(round===2||round===1&&p.get('filter')==='upcoming')return new Response('',{status:500});
+  if(url.pathname.endsWith('/genres/anime'))return json({data:[{name:'Genre '+round,mal_id:10}]});
+  if(p.has('ids'))return json({data:[{...record,mal_id:62435}]});
+  return json({data:[{...record,title_english:'round '+round}]});
+ }});
+ const first=await api.home();
+ clock+=301000;round=1;
+ const partial=await api.home({previous:first});
+ assert.equal(partial.partial,true);
+ assert.deepEqual(partial.topUpcomingAnimes,first.topUpcomingAnimes);
+ assert.notDeepEqual(partial.spotlightAnimes,first.spotlightAnimes);
+ assert.notDeepEqual(partial.top10Animes.ranked,first.top10Animes.ranked);
+ assert.deepEqual(partial.genres,['Genre 1']);
+ clock+=301000;round=2;
+ const outage=await api.home({previous:partial});
+ assert.deepEqual(outage,partial);
+ await assert.rejects(()=>api.home(),e=>e.status===502,'cold load still reports an outage without a prior snapshot');
+});

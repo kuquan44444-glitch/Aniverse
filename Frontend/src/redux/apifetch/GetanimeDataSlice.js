@@ -11,9 +11,14 @@ const HOME_TTL=300000, PARTIAL_TTL=30000;
 const homeProgress=createAction('AnimeData/homeProgress');
 export const fetchAnimeData = createAsyncThunk(
   'AnimeData/fetchAnimeData',
-  async (_, {dispatch,requestId}) => wrapCatalog(tenraiBrowser.home({
-    onProgress:(data,section)=>dispatch(homeProgress({requestId,data,section}))
-  })),
+  async (_, {dispatch,requestId,getState}) => {
+    const state=getState().AnimeData;
+    const previous=state.homeExpiresAt?state.AnimeData?.data?.data:undefined;
+    return wrapCatalog(tenraiBrowser.home({
+      previous,
+      onProgress:(data,section,succeeded)=>dispatch(homeProgress({requestId,data,section,succeeded}))
+    }));
+  },
   {condition:(options,{getState})=>{
     const state=getState().AnimeData;
     return !state.requests.home.loading && (options?.force===true || Date.now()>=state.homeExpiresAt);
@@ -179,12 +184,12 @@ const GetanimeDataSlice=createSlice({
     clearProducerData:state=>clearRequest(state,'ProducerAnimeData','producer'),
   },
   extraReducers:builder=>{
-    builder.addCase(homeProgress,(state,{payload:{requestId,data,section}})=>{
+    builder.addCase(homeProgress,(state,{payload:{requestId,data,section,succeeded}})=>{
       if(state.requests.home.id!==requestId)return;
       // Preserve an existing completed Home layout until a refresh settles.
       // On first load, expose each completed row immediately.
       if(!state.homeExpiresAt)state.AnimeData={success:true,data:{data}};
-      if(section==='genres'&&data.genres.length&&!state.requests.catalogGenres.loading){
+      if(section==='genres'&&succeeded&&!state.requests.catalogGenres.loading){
         state.CatalogGenres=data.genres;
         state.genresExpiresAt=Date.now()+HOME_TTL;
       }
