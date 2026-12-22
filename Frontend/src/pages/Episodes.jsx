@@ -18,6 +18,14 @@ import { addToHistory } from '../redux/apifetch/userAnime';
 import {selectUser} from '../redux/apifetch/AuthSlicer';
 
 export default function Episodes() {
+  const { id } = useParams();
+  if (/^animapper-[1-9][0-9]*$/.test(id || "")) {
+    return <div className="min-h-screen bg-black text-white flex flex-col gap-4 items-center justify-center text-center p-5"><p>Anime này hiện chỉ có thông tin danh mục, chưa có nguồn phát đã xác minh.</p><a href={`/anime/${id}`} className="text-[#f47521]">Quay lại thông tin anime</a></div>;
+  }
+  return <LegacyEpisodes />;
+}
+
+function LegacyEpisodes() {
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
   const { EpisodeImage, EpisodeStreamLinks } = useSelector((state) => state.AnimeData);
@@ -181,7 +189,7 @@ export default function Episodes() {
             }, 1000);
           } else {
             // After 4 failed attempts, show error
-            setStreamFetchError('Failed to load video stream after multiple attempts. Please try a different server.');
+            setStreamFetchError("Không tải được video sau nhiều lần thử. Vui lòng chọn máy chủ khác.");
           }
         } else {
           // Success - reset error
@@ -244,7 +252,7 @@ export default function Episodes() {
                   <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center z-30">
                     <div className="text-center max-w-md px-6">
                       <div className="text-red-500 mx-auto mb-4 text-5xl">⚠️</div>
-                      <h3 className="text-xl font-semibold text-white mb-3">Stream Error</h3>
+                      <h3 className="text-xl font-semibold text-white mb-3">Lỗi nguồn phát</h3>
                       <p className="text-gray-300 mb-6 leading-relaxed">{streamFetchError}</p>
                       <button
                         onClick={() => {
@@ -252,10 +260,10 @@ export default function Episodes() {
                         }}
                         className="bg-[#f47521] hover:bg-[#ff6600] text-white font-semibold px-6 py-3 rounded-lg transition-all duration-300 transform hover:scale-105 flex items-center gap-2 mx-auto shadow-lg mb-4"
                       >
-                        Try Again
+                        Thử lại
                       </button>
                       <p className="text-gray-400 text-xs">
-                        Consider selecting a different server from the options below
+                        Hãy thử chọn máy chủ khác ở bên dưới
                       </p>
                     </div>
                   </div>
@@ -267,9 +275,9 @@ export default function Episodes() {
                   <FaPlay className="text-gray-400 mx-auto mb-4"
                     size={48} />
                   <h3 className="text-xl font-semibold text-gray-300 mb-2">
-                    Select a server to start watching
+                    Chọn máy chủ để bắt đầu xem
                   </h3>
-                  <p className="text-gray-500">Choose from the available servers below</p>
+                  <p className="text-gray-500">Chọn một máy chủ có sẵn ở bên dưới</p>
                 </div>
               </div>
             )
@@ -297,7 +305,7 @@ export default function Episodes() {
               <span className="bg-gray-800/60 flex gap-2 px-2 py-2 rounded-md text-xs">
                 <MdVideoLibrary className="text-[#f47521]"
                   size={16} />
-                Episode {
+                Tập {
                   selectedEpisode.number
                 } </span>
             )
@@ -312,23 +320,23 @@ export default function Episodes() {
             <div className="flex flex-col" >
               <div className='flex w-full items-center gap-3'>
                 <FaServer className="text-[#f47521] text-lg" />
-                <span className="font-bold text-white text-base uppercase">{selectedServer.server ? selectedServer.server.serverName : 'Select Server'}</span>
+                <span className="font-bold text-white text-base uppercase">{selectedServer.server ? selectedServer.server.serverName : "Chọn máy chủ"}</span>
                 {selectedServer.type && (
                   <span className="ml-2 bg-gray-800/60 text-xs text-white px-2 py-0.5 rounded font-semibold uppercase tracking-wide">
-                    {selectedServer.type === 'sub' ? 'SUB' : 'DUB'}
+                    {selectedServer.type === 'sub' ? 'Phụ đề' : 'Lồng tiếng'}
                   </span>
 
                 )}
               </div>
 
               <div className="text-gray-300 text-xs mt-2">
-                If current server doesn't work please try other servers beside, click to change.
+                Nếu máy chủ hiện tại gặp lỗi, hãy chọn máy chủ khác để thử lại.
               </div>
             </div>
             <button
               className={`text-[#f47521] hover:text-[#f47521] transition-all duration-200 transform ${showServerSelection ? 'rotate-180' : ''}`}
 
-              title="Show/hide server selection"
+              title="Hiện hoặc ẩn bảng chọn máy chủ"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -352,8 +360,8 @@ export default function Episodes() {
                   <div className="mb-3">
                     <div className="flex items-center gap-2 mb-2">
                       <FaClosedCaptioning className="text-[#f47521] text-base" />
-                      <span className="font-semibold text-white text-base">Subtitles</span>
-                      <span className="text-xs text-gray-400">({servers.sub ? servers.sub.length : 0} servers)</span>
+                      <span className="font-semibold text-white text-base">Phụ đề</span>
+                      <span className="text-xs text-gray-400">({servers.sub ? servers.sub.length : 0} máy chủ)</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                       {servers.sub && servers.sub.length > 0 ? (
@@ -377,7 +385,7 @@ export default function Episodes() {
                           </button>
                         ))
                       ) : (
-                        <span className="text-xs text-gray-500 col-span-full">No subtitle servers available.</span>
+                        <span className="text-xs text-gray-500 col-span-full">Không có máy chủ phụ đề.</span>
                       )}
                     </div>
                   </div>
@@ -385,8 +393,8 @@ export default function Episodes() {
                   <div>
                     <div className="flex items-center gap-2 mb-2 mt-4">
                       <FaMicrophone className="text-[#f47521] text-base" />
-                      <span className="font-semibold text-white text-base">Dubbed</span>
-                      <span className="text-xs text-gray-400">({servers.dub ? servers.dub.length : 0} servers)</span>
+                      <span className="font-semibold text-white text-base">Lồng tiếng</span>
+                      <span className="text-xs text-gray-400">({servers.dub ? servers.dub.length : 0} máy chủ)</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                       {servers.dub && servers.dub.length > 0 ? (
@@ -410,7 +418,7 @@ export default function Episodes() {
                           </button>
                         ))
                       ) : (
-                        <span className="text-xs text-gray-500 col-span-full">No dubbed servers available.</span>
+                        <span className="text-xs text-gray-500 col-span-full">Không có máy chủ lồng tiếng.</span>
                       )}
                     </div>
                   </div>
@@ -425,12 +433,12 @@ export default function Episodes() {
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
           <div className='flex flex-col gap-2 max-w-32'>
-            <h2 className="text-xl text-[#f47521] font-semibold"> Episodes </h2>
+            <h2 className="text-xl text-[#f47521] font-semibold"> Tập </h2>
             {
               totalEpisodes && ( <span className="bg-gray-800/60 flex gap-2 px-2 py-2 rounded-md text-xs text-gray-400">
                 <MdVideoLibrary className="text-[#f47521]"
                   size={16} />
-                Episodes {
+                Tập {
                   totalEpisodes
                 } </span>)
             }
@@ -444,7 +452,7 @@ export default function Episodes() {
                 type="text"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                placeholder="Search episode..."
+                placeholder="Tìm tập phim..."
                 className="bg-gray-900/80 border-2 border-gray-700 text-sm text-white rounded-xl pr-9 pl-3 py-1.5 focus:outline-none focus:border-[#f47521] transition-all duration-300 w-40 h-9"
               />
               <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#f47521] text-base pointer-events-none" />
@@ -457,7 +465,7 @@ export default function Episodes() {
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 >
                   <span className="text-gray-200 text-sm truncate">
-                    {selectedEpisodeRange ? `Episodes ${selectedEpisodeRange.label}` : 'All Episodes'}
+                    {selectedEpisodeRange ? `Các tập ${selectedEpisodeRange.label}` : "Tất cả các tập"}
                   </span>
                   <svg
                     className={`w-4 h-4 text-[#f47521] transition-transform duration-300 ${isDropdownOpen ? 'rotate-180' : ''}`}
@@ -488,7 +496,7 @@ export default function Episodes() {
                           setIsDropdownOpen(false);
                         }}
                       >
-                        <span className="">All Episodes</span>
+                        <span className="">Tất cả các tập</span>
                       </div>
                       {episodeRanges.map((range) => (
                         <div
@@ -500,7 +508,7 @@ export default function Episodes() {
                             setIsDropdownOpen(false);
                           }}
                         >
-                          <span className="">Episodes {range.label}</span>
+                          <span className="">Tập {range.label}</span>
                         </div>
                       ))}
                     </motion.div>
@@ -541,7 +549,7 @@ export default function Episodes() {
                     draggable={false}
                   />
                   <div className="absolute bottom-1 left-1 bg-[#181818] text-[#f47521] text-[10px] font-semibold px-2 py-0.5 rounded shadow">
-                    EP {episode.number}
+                    Tập {episode.number}
                   </div>
                   <div className='w-full h-full bg-black/70 flex items-center justify-center absolute top-0 left-0 group-hover:opacity-100 opacity-0 transition-all duration-500'>
                     <FaPlay />
@@ -556,7 +564,7 @@ export default function Episodes() {
                   {
                      episode.isFiller && (
                       <div className='text-[10px] font-semibold px-2 py-0.5 rounded-md m-1 md:m-2  border border-[#f47521]/30 bg-[#181818] absolute top-0 right-0 text-[#f47521]'>
-                     FILLER
+                     NGOẠI TRUYỆN
                    </div>
                      )
                   }

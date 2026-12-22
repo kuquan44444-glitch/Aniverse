@@ -1,3 +1,4 @@
+import { viMessage } from '../i18n/vi.js';
 import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
@@ -81,7 +82,7 @@ export default function Profile() {
 
     // Clear error when user starts typing, but check for same username
     if (newUsername === user.username) {
-      setError("New username is same as current username");
+      setError("Tên người dùng mới trùng với tên hiện tại");
     } else {
       setError("");
     }
@@ -93,7 +94,7 @@ export default function Profile() {
 
     // Check if the new username is the same as current username
     if (username === user.username) {
-      setError("New username is same as current username");
+      setError("Tên người dùng mới trùng với tên hiện tại");
       return;
     }
 
@@ -101,7 +102,7 @@ export default function Profile() {
     const token = user.token;
 
     setIsLoading(true);
-    const loadingToast = showToast.loading("Updating profile...");
+    const loadingToast = showToast.loading("Đang cập nhật hồ sơ...");
 
     try {
       const result = await dispatch(updateUser({ token, username, userId: user.userId }));
@@ -120,7 +121,7 @@ export default function Profile() {
         localStorage.setItem("user", JSON.stringify(updatedUser));
 
         // Show success toast
-        showToast.success("Profile updated successfully!");
+        showToast.success("Đã cập nhật hồ sơ!");
         setIsUpdatingAccount(false);
         setIsEditModalOpen(false);
       } else {
@@ -129,7 +130,7 @@ export default function Profile() {
         const errorMessage =
           result.error?.message ||
           result.payload?.message ||
-          "Failed to update profile";
+          "Không cập nhật được hồ sơ";
 
         // Only show error in form for username taken error, toast for other errors
         if (errorMessage.includes("Username is already taken")) {
@@ -144,7 +145,7 @@ export default function Profile() {
       const errorMessage =
         error.response?.data?.message ||
         error.message ||
-        "Failed to update profile";
+        "Không cập nhật được hồ sơ";
 
       // Only show error in form for username taken error, toast for other errors
       if (errorMessage.includes("Username is already taken")) {
@@ -175,7 +176,7 @@ export default function Profile() {
 
   const handleConfirmDelete = async () => {
     setIsDeletingAccount(true);
-    const loadingToast = showToast.loading("Deleting account...");
+    const loadingToast = showToast.loading("Đang xóa tài khoản...");
 
     try {
       const result = await dispatch(deleteUser(user.token));
@@ -183,13 +184,13 @@ export default function Profile() {
         localStorage.removeItem("user");
         setIsDeleteModalOpen(false);
         setDeleteConfirmText("");
-        showToast.success("Account deleted successfully");
+        showToast.success("Đã xóa tài khoản");
         navigate("/");
       } else {
-        showToast.error("Failed to delete account");
+        showToast.error("Không xóa được tài khoản");
       }
     } catch (error) {
-      showToast.error(error.message || "Failed to delete account");
+      showToast.error(error.message || "Không xóa được tài khoản");
       // console.error("Delete failed:", error);
     } finally {
       showToast.dismiss(loadingToast);
@@ -220,7 +221,7 @@ export default function Profile() {
             {user?.avatar && (
               <img
                 src={user?.avatar}
-                alt="Profile Background"
+                alt="Ảnh nền hồ sơ"
                 className="w-full h-full object-cover opacity-60"
               />
             )}
@@ -236,7 +237,7 @@ export default function Profile() {
                   {user?.avatar ? (
                     <img
                       src={user?.avatar}
-                      alt="avatar"
+                      alt="Ảnh đại diện"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -264,11 +265,11 @@ export default function Profile() {
                     {isLoading ? (
                       <>
                         <LoadingAnimation size={16} />
-                        Processing...
+                        Đang xử lý...
                       </>
                     ) : (
                       <>
-                        <FaUserEdit /> Edit Profile
+                        <FaUserEdit /> Chỉnh sửa hồ sơ
                       </>
                     )}
                   </button>
@@ -276,7 +277,7 @@ export default function Profile() {
                     onClick={handleLogout}
                     className="px-3 py-2 rounded-lg bg-gray-800 text-white font-semibold flex items-center gap-2 hover:bg-gray-700 transition-colors text-sm"
                   >
-                    <FaSignOutAlt /> Logout
+                    <FaSignOutAlt /> Đăng xuất
                   </button>
             <button
                     onClick={() => setIsDeleteModalOpen(true)}
@@ -288,11 +289,11 @@ export default function Profile() {
                     {isDeletingAccount ? (
                       <>
                         <LoadingAnimation size={16} />
-                        Processing...
+                        Đang xử lý...
                       </>
                     ) : (
                       <>
-                        <FaTrashAlt /> Delete
+                        <FaTrashAlt /> Xóa
                       </>
                     )}
             </button>
@@ -312,7 +313,7 @@ export default function Profile() {
                   }`}
                 >
                   <FaHeart className="inline mr-2" />
-                  Favorites
+                  Yêu thích
                   <span className="ml-2 text-sm font-normal text-gray-500">
                     ({favorites.length})
                   </span>
@@ -326,7 +327,7 @@ export default function Profile() {
                   }`}
                 >
                   <FaBookmark className="inline mr-2" />
-                  Watchlist
+                  Xem sau
                   <span className="ml-2 text-sm font-normal text-gray-500">
                     ({watchlist.length})
                   </span>
@@ -340,7 +341,7 @@ export default function Profile() {
                   }`}
                 >
                   <FaHistory className="inline mr-2" />
-                  History
+                  Lịch sử
                   <span className="ml-2 text-sm font-normal text-gray-500">
                     ({history.length})
                   </span>
@@ -396,7 +397,7 @@ export default function Profile() {
               <div className="absolute left-[51%] -top-[4.5rem] transform -translate-x-1/2 z-20">
                 <img
                   src={formgirl}
-                  alt="Anime Girl"
+                  alt="Nhân vật anime"
                   className="w-28 h-28 object-contain drop-shadow-2xl"
                 />
               </div>
@@ -404,7 +405,7 @@ export default function Profile() {
                 type="button"
                 onClick={handleCloseEditModal}
                 className="absolute top-2 right-3 text-[#f47521] bg-transparent hover:text-white text-2xl font-bold focus:outline-none z-10"
-                aria-label="Close"
+                aria-label="Đóng"
               >
                 &times;
           </button>
@@ -420,18 +421,18 @@ export default function Profile() {
                     exit={{ opacity: 0, y: -10 }}
                     className="mb-4 mt-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg"
                   >
-                    <p className="text-red-400 text-sm">{error}</p>
+                    <p className="text-red-400 text-sm">{viMessage(error)}</p>
                   </motion.div>
                 )}
                 <div className="text-center mb-4">
                   <FaUserEdit className="text-4xl text-[#f47521] mx-auto mb-2" />
                   <h2 className="text-xl font-bold text-white">
-                    Edit Username
+                    Đổi tên người dùng
                   </h2>
                 </div>
                 <div className="mb-6">
                   <label className="block text-left text-[#f47521] font-semibold mb-1">
-                    Username
+                    Tên người dùng
                   </label>
                   <input
                     type="text"
@@ -440,7 +441,7 @@ export default function Profile() {
                     onChange={handleEditFormChange}
                     className="w-full bg-slate-900 border border-gray-600 focus:border-[#f47521] text-[#F1EFEC] py-3 pl-10 pr-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f47521]/20 transition-all duration-300"
                     required
-                    placeholder="Enter new username"
+                    placeholder="Nhập tên người dùng mới"
                   />
                 </div>
                 <div className="flex gap-4">
@@ -454,7 +455,7 @@ export default function Profile() {
                         <LoadingAnimation size={16} />
                       </div>
                     ) : (
-                      "Save"
+                      "Lưu"
                     )}
           </button>
         </div>
@@ -478,7 +479,7 @@ export default function Profile() {
               <div className="absolute left-[51%] -top-[4.5rem] transform -translate-x-1/2 z-20">
                 <img
                   src={formgirl}
-                  alt="Anime Girl"
+                  alt="Nhân vật anime"
                   className="w-28 h-28 object-contain drop-shadow-2xl"
                 />
               </div>
@@ -486,20 +487,18 @@ export default function Profile() {
                 <div className="text-center">
                   <FaExclamationTriangle className="text-5xl text-red-500 mx-auto mb-4" />
                   <h2 className="text-2xl font-bold text-white">
-                    Delete Account
+                    Xóa tài khoản
                   </h2>
                   <p className="text-gray-400 mt-2">
-                    This action is irreversible. All your data will be
-                    permanently deleted. To confirm, please type "
-                    <strong className="text-red-400">DELETE</strong>" in the box
-                    below.
+                    Hành động này không thể hoàn tác. Mọi dữ liệu sẽ bị xóa vĩnh viễn. Để xác nhận, hãy nhập "
+                    <strong className="text-red-400">DELETE</strong>" vào ô bên dưới.
                   </p>
                 </div>
                 <input
                   type="text"
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
-                  placeholder="Type DELETE to confirm"
+                  placeholder="Nhập DELETE để xác nhận"
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg p-3 mt-6 text-center text-white focus:outline-none focus:border-red-500"
                 />
                 <div className="flex gap-4 mt-6">
@@ -510,7 +509,7 @@ export default function Profile() {
                       isDeletingAccount ? "opacity-50 cursor-not-allowed" : ""
                     }`}
                   >
-                    Cancel
+                    Hủy
                   </button>
                   <button
                     onClick={handleConfirmDelete}
@@ -524,7 +523,7 @@ export default function Profile() {
                         <LoadingAnimation size={16} />
                 </div>
               ) : (
-                      "Delete My Account"
+                      "Xóa tài khoản của tôi"
                     )}
                   </button>
                 </div>

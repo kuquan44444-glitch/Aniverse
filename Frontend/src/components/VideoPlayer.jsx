@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import Hls from 'hls.js';
@@ -9,6 +10,18 @@ import { addToHistory } from '../redux/apifetch/userAnime';
 import { selectUser } from '../redux/apifetch/AuthSlicer';
 
 const plyrDefaultOptions = {
+  i18n: {
+    restart: 'Phát lại', rewind: 'Lùi {seektime} giây', play: 'Phát', pause: 'Tạm dừng',
+    fastForward: 'Tiến {seektime} giây', seek: 'Tua', seekLabel: '{currentTime} / {duration}',
+    played: 'Đã phát', buffered: 'Đã tải', currentTime: 'Thời gian hiện tại', duration: 'Thời lượng',
+    volume: 'Âm lượng', mute: 'Tắt tiếng', unmute: 'Bật tiếng',
+    enableCaptions: 'Bật phụ đề', disableCaptions: 'Tắt phụ đề', download: 'Tải xuống',
+    enterFullscreen: 'Toàn màn hình', exitFullscreen: 'Thoát toàn màn hình',
+    frameTitle: 'Trình phát {title}', captions: 'Phụ đề', settings: 'Cài đặt',
+    pip: 'Hình trong hình', menuBack: 'Quay lại', speed: 'Tốc độ', normal: 'Bình thường',
+    quality: 'Chất lượng', loop: 'Lặp lại', start: 'Bắt đầu', end: 'Kết thúc', all: 'Tất cả',
+    reset: 'Đặt lại', disabled: 'Tắt', enabled: 'Bật', advertisement: 'Quảng cáo',
+  },
   controls: [
     'play-large',
     'play',
@@ -166,13 +179,13 @@ export default function VideoPlayer({
           if (data.fatal) {
             switch (data.type) {
               case Hls.ErrorTypes.NETWORK_ERROR:
-                setError('Network error occurred. Please check your connection.');
+                setError("Lỗi mạng. Vui lòng kiểm tra kết nối.");
                 break;
               case Hls.ErrorTypes.MEDIA_ERROR:
-                setError('Media error occurred. The video format may not be supported.');
+                setError("Lỗi video. Có thể định dạng không được hỗ trợ.");
                 break;
               default:
-                setError('An unexpected error occurred while loading the video.');
+                setError("Đã xảy ra lỗi khi tải video.");
                 break;
             }
             setIsLoading(false);
@@ -182,7 +195,7 @@ export default function VideoPlayer({
         // Load source - handle both old and new data structures
         const sourceUrl = streamData.sources?.[0]?.url || streamData.sources?.[0]?.file;
         if (!sourceUrl) {
-          setError('No valid stream source found.');
+          setError("Không tìm thấy nguồn video hợp lệ.");
           setIsLoading(false);
           return;
         }
@@ -242,7 +255,7 @@ export default function VideoPlayer({
           }
         });
       } else {
-        setError('HLS is not supported in this browser.');
+        setError("Trình duyệt này không hỗ trợ HLS.");
         setIsLoading(false);
         return;
       }
@@ -320,7 +333,7 @@ export default function VideoPlayer({
             subtitleTracks.forEach((track, index) => {
               const textTrack = videoElement.addTextTrack(
                 'subtitles', 
-                track.name || `Subtitle ${index + 1}`, 
+                track.name || `Phụ đề ${index + 1}`,
                 track.lang || 'en'
               );
               textTrack.mode = 'disabled'; // Start disabled, user can enable via captions
@@ -414,7 +427,7 @@ export default function VideoPlayer({
 
       player.on('error', (event) => {
         // console.error('Player error:', event);
-        setError('Failed to load video. Please try again.');
+        setError("Không tải được video. Vui lòng thử lại.");
         setIsLoading(false);
       });
 
@@ -428,7 +441,7 @@ export default function VideoPlayer({
 
     } catch (err) {
       // console.error('Error initializing player:', err);
-      setError('Failed to initialize video player.');
+      setError("Không khởi tạo được trình phát.");
       setIsLoading(false);
     }
   }, [streamData]);
@@ -586,10 +599,10 @@ export default function VideoPlayer({
             <LoadingAnimation />
             <div className="text-center">
               <p className="text-white font-medium text-lg mb-1">
-                {isLoading ? 'Loading Video...' : 'Buffering...'}
+                {isLoading ? "Đang tải video..." : "Đang tải thêm..."}
               </p>
               <p className="text-gray-300 text-sm">
-                {isLoading ? 'Please wait while we prepare your video' : 'Loading content...'}
+                {isLoading ? "Vui lòng đợi trong khi chuẩn bị video" : "Đang tải nội dung..."}
               </p>
             </div>
             {/* Loading Progress Bar */}
@@ -608,10 +621,10 @@ export default function VideoPlayer({
             <LoadingAnimation />
             <div className="text-center">
               <p className="text-white font-medium text-lg mb-1">
-                Loading Stream...
+                Đang tải nguồn phát...
               </p>
               <p className="text-gray-300 text-sm">
-                Preparing video stream from server
+                Đang chuẩn bị video
               </p>
             </div>
             {/* Loading Progress Bar */}
@@ -628,17 +641,17 @@ export default function VideoPlayer({
         <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center z-20">
           <div className="text-center max-w-md px-6">
             <FaExclamationTriangle className="text-red-500 mx-auto mb-1" size={48} />
-            <h3 className="text-lg font-semibold text-white mb-1">Playback Error</h3>
+            <h3 className="text-lg font-semibold text-white mb-1">Lỗi phát video</h3>
             <p className="text-gray-300 mb-2 leading-relaxed">{error}</p>
             <button
               onClick={handleRetry}
               className="bg-[#f47521] hover:bg-[#ff6600] text-white font-semibold px-6 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 flex items-center gap-2 mx-auto shadow-lg"
             >
               <FaRedo className="text-sm" />
-              Try Again {retryCount > 0 && `(${retryCount})`}
+              Thử lại {retryCount > 0 && `(${retryCount})`}
             </button>
             <p className="text-gray-400 text-xs mt-4 mb-1">
-              If the problem persists, try selecting a different server
+              Nếu lỗi vẫn tiếp diễn, hãy chọn máy chủ khác
             </p>
           </div>
         </div>
@@ -662,7 +675,7 @@ export default function VideoPlayer({
           <div className="bg-[#f47521]/20 border border-[#f47521]/50 text-[#f47521] px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-[#f47521] rounded-full animate-bounce"></div>
-              Buffering
+              Đang tải thêm
             </div>
           </div>
         </div>
@@ -686,7 +699,7 @@ export default function VideoPlayer({
                 className="bg-black/80 hover:bg-black/90 text-white px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-sm border border-gray-600 hover:border-[#f47521] transition-all duration-200 flex items-center gap-2 shadow-lg"
               >
                 <span className="text-xs">🎬</span>
-                {currentQuality}
+                {viLabel(currentQuality)}
               </button>
               
               {/* Quality Menu */}
@@ -694,7 +707,7 @@ export default function VideoPlayer({
                 <div className="absolute top-full right-0 mt-2 bg-black/95 backdrop-blur-sm border border-gray-600 rounded-lg overflow-hidden min-w-[120px] shadow-xl">
                   {availableQualities.map((quality) => (
                     <button
-                      key={quality}
+                      key={viLabel(quality)}
                       onClick={() => handleQualityChange(quality)}
                       className={`w-full px-4 py-2 text-left text-sm hover:bg-[#f47521]/20 transition-colors ${
                         currentQuality === quality 
@@ -702,7 +715,7 @@ export default function VideoPlayer({
                           : 'text-white'
                       }`}
                     >
-                      {quality}
+                      {viLabel(quality)}
                       {currentQuality === quality && (
                         <span className="float-right text-[#f47521]">✓</span>
                       )}
@@ -723,8 +736,8 @@ export default function VideoPlayer({
                   : 'bg-black/80 hover:bg-black/90 border-gray-600 hover:border-[#f47521] text-white'
               }`}
             >
-              <span className="text-xs">CC</span>
-              {captionsEnabled ? 'On' : 'Off'}
+              <span className="text-xs">Phụ đề</span>
+              {captionsEnabled ? "Bật" : "Tắt"}
             </button>
           )}
         </div>

@@ -82,8 +82,10 @@ export const fetchEpisodesStreamLink = createAsyncThunk(
 
 export const fetchSearchSuggestions = createAsyncThunk(
   'AnimeData/fetchSearchSuggestions',
-  async ({ q }) => {
-    const response = await axios.get(`${backendUrl}/api/anime/search-suggestions/q=${q}`);
+  async ({ q, source }) => {
+    const response = source === 'animapper'
+      ? await axios.get(`${backendUrl}/api/anime/animapper/suggest`, { params: { q } })
+      : await axios.get(`${backendUrl}/api/anime/search-suggestions/q=${q}`);
     return response.data;
   }
 );
@@ -91,8 +93,10 @@ export const fetchSearchSuggestions = createAsyncThunk(
 
 export const fetchSearchResults = createAsyncThunk(
   'AnimeData/fetchSearchResults',
-  async ({ q }) => {
-    const response = await axios.get(`${backendUrl}/api/anime/search-result/q=${q}`);
+  async ({ q, source }) => {
+    const response = source === 'animapper'
+      ? await axios.get(`${backendUrl}/api/anime/animapper/search`, { params: { q } })
+      : await axios.get(`${backendUrl}/api/anime/search-result/q=${q}`);
     return response.data;
   }
 );
@@ -131,9 +135,12 @@ const initialState = {
   ProducerAnimeData : null,
   SearchResultData:null,
   SearchSuggestionsData:null,
+  searchSuggestionRequestId: null,
+  searchResultRequestId: null,
   EpisodesData : null,
   EpisodesServerData : null,
   CardAnimeData:null,
+  cardRequestId:null,
  EpisodeStreamLinks : null,
   EpisodeImage: getEpisodeImageFromStorage(),
   loading: false,
@@ -160,9 +167,13 @@ const GetanimeDataSlice = createSlice({
     },
     clearSearchSuggestions: (state) => {
       state.SearchSuggestionsData = null;
+      if (state.searchSuggestionRequestId) state.loading = false;
+      state.searchSuggestionRequestId = null;
     },
     clearSearchResult: (state)=>{
       state.SearchResultData = null;
+      if (state.searchResultRequestId) state.loading = false;
+      state.searchResultRequestId = null;
     },
     clearCategoryData: (state) => {
       state.CategoryAnimeData = null;
@@ -270,15 +281,21 @@ const GetanimeDataSlice = createSlice({
 
 
  //fhanlde card data
-      .addCase(fetchCardAnimeData.pending, (state) => {
+      .addCase(fetchCardAnimeData.pending, (state, action) => {
+        state.cardRequestId = action.meta.requestId;
+        state.CardAnimeData = null;
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchCardAnimeData.fulfilled, (state, action) => {
+        if (state.cardRequestId !== action.meta.requestId) return;
+        state.cardRequestId = null;
         state.loading = false;
         state.CardAnimeData = action.payload;
       })
       .addCase(fetchCardAnimeData.rejected, (state, action) => {
+        if (state.cardRequestId !== action.meta.requestId) return;
+        state.cardRequestId = null;
         state.loading = false;
         state.error = action.error.message;
       })
@@ -348,29 +365,39 @@ const GetanimeDataSlice = createSlice({
       })
 
       // Handle fetchSearchSuggestions
-      .addCase(fetchSearchSuggestions.pending, (state) => {
+      .addCase(fetchSearchSuggestions.pending, (state, action) => {
+        state.searchSuggestionRequestId = action.meta.requestId;
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchSearchSuggestions.fulfilled, (state, action) => {
+        if (state.searchSuggestionRequestId !== action.meta.requestId) return;
+        state.searchSuggestionRequestId = null;
         state.loading = false;
         state.SearchSuggestionsData = action.payload;
       })
       .addCase(fetchSearchSuggestions.rejected, (state, action) => {
+        if (state.searchSuggestionRequestId !== action.meta.requestId) return;
+        state.searchSuggestionRequestId = null;
         state.loading = false;
         state.error = action.error.message;
       })
 
 
-      .addCase(fetchSearchResults.pending, (state) => {
+      .addCase(fetchSearchResults.pending, (state, action) => {
+        state.searchResultRequestId = action.meta.requestId;
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchSearchResults.fulfilled, (state, action) => {
+        if (state.searchResultRequestId !== action.meta.requestId) return;
+        state.searchResultRequestId = null;
         state.loading = false;
         state.SearchResultData = action.payload;
       })
       .addCase(fetchSearchResults.rejected, (state, action) => {
+        if (state.searchResultRequestId !== action.meta.requestId) return;
+        state.searchResultRequestId = null;
         state.loading = false;
         state.error = action.error.message;
       });

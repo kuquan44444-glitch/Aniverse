@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useRef, useState, useEffect } from "react";
 import { FaPlay, FaChevronLeft, FaChevronRight, FaUsers, FaVideo, FaTv } from "react-icons/fa";
 import { Link } from "react-router-dom";
@@ -72,7 +73,7 @@ export default function MoreInfo({ data }) {
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white flex items-center gap-3 mb-6">
               <div className="w-1 h-6 bg-[#f47521] rounded-full"></div>
               <FaTv className="text-[#f47521]" size={24} />
-              Seasons
+              Các mùa
             </h2>
 
             {/* Navigation arrows */}
@@ -154,7 +155,7 @@ export default function MoreInfo({ data }) {
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white flex items-center gap-3 mb-6">
               <div className="w-1 h-6 bg-[#f47521] rounded-full"></div>
               <FaVideo className="text-[#f47521]" size={24} />
-              Promotional Videos
+              Video giới thiệu
             </h2>
 
             {/* Navigation arrows */}
@@ -234,7 +235,7 @@ export default function MoreInfo({ data }) {
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white flex items-center gap-3 mb-6">
               <div className="w-1 h-6 bg-[#f47521] rounded-full"></div>
               <FaUsers className="text-[#f47521]" size={24} />
-              Characters & Voice Actors
+              Nhân vật và diễn viên lồng tiếng
             </h2>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
@@ -258,7 +259,7 @@ export default function MoreInfo({ data }) {
                       </p>
                       <div className="flex items-center gap-1">
                         <div className="w-1.5 h-1.5 bg-[#f47521] rounded-full"></div>
-                        <p className="text-xs text-gray-400">Character</p>
+                        <p className="text-xs text-gray-400">Nhân vật</p>
                       </div>
                     </div>
                   </div>
@@ -279,7 +280,7 @@ export default function MoreInfo({ data }) {
                       <div className="flex items-center gap-1">
                         <div className="w-1.5 h-1.5 bg-gray-500 rounded-full"></div>
                         <p className="text-xs text-gray-400 truncate">
-                          {pair.voiceActor?.cast}
+                          {viLabel(pair.voiceActor?.cast)}
                         </p>
                       </div>
                     </div>

@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useRef, useState, useEffect } from 'react';
 import { FaPlay, FaClock, FaServer, FaChevronLeft, FaChevronRight, FaHistory } from 'react-icons/fa';
 import { MdVideoLibrary, MdDateRange } from 'react-icons/md';
@@ -7,7 +8,7 @@ import Title from './Title';
 import { useDispatch } from 'react-redux';
 import { setEpisodeImage, clearEpisodeImage } from '../redux/apifetch/GetanimeDataSlice';
 
-export default function EpisodeHistory({ historyData = [], name = "Your Watch History", scroll = false }) {
+export default function EpisodeHistory({ historyData = [], name = "Lịch sử xem của bạn", scroll = false }) {
   const safeData = Array.isArray(historyData) ? historyData : [];
   const scrollContainerRef = useRef(null);
   const [showLeft, setShowLeft] = useState(false);
@@ -57,15 +58,15 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
     const diffTime = startOfToday.getTime() - startOfDate.getTime();
     const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
     if (diffDays === 0) {
-      return 'Today';
+      return "Hôm nay";
     }
     if (diffDays === 1) {
-      return 'Yesterday';
+      return "Hôm qua";
     }
     if (diffDays > 1 && diffDays < 7) {
-      return `${diffDays} days ago`;
+      return `${diffDays} ngày trước`;
     }
-    return date.toLocaleDateString(); 
+    return date.toLocaleDateString('vi-VN');
   };
 
 
@@ -93,7 +94,7 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
           <div className={`relative w-full ${scroll ? 'aspect-[16/9]' : 'aspect-[16/9]'} rounded-t-lg overflow-hidden`}>
             <img
               src={item.EpisodeImage}
-              alt={`Episode ${item.episodeNumber}`}
+              alt={`Tập ${item.episodeNumber}`}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-150"
             />
             
@@ -105,7 +106,7 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
 
             {/* Category Badge */}
             <div className="absolute top-2 left-2 px-1.5 py-0.5 text-xs rounded-md bg-gray-950/70 backdrop-blur-sm text-[#f47521] border border-[#f47521]/30 font-medium">
-              {item.category.toUpperCase()}
+              {viLabel(item.category)}
             </div>
 
             {/* Hover Overlay */}
@@ -122,7 +123,7 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
             <div className="space-y-1">
               <div className="flex items-center gap-1 text-xs text-gray-400">
                 <MdVideoLibrary className="text-[#f47521]" size={12} />
-                <span className="text-white font-semibold text-xs">Episode {item.episodeNumber}</span>
+                <span className="text-white font-semibold text-xs">Tập {item.episodeNumber}</span>
               </div>
               
               {/* Anime ID as title */}
@@ -160,8 +161,8 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
         <div className="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
         <FaHistory size={25} className="text-4xl text-[#f57421]" />
         </div>
-        <h3 className="text-2xl font-bold text-gray-300 mb-3">No watch history found</h3>
-        <p className="text-gray-500 text-lg">Start watching some episodes to see your history here!</p>
+        <h3 className="text-2xl font-bold text-gray-300 mb-3">Chưa có lịch sử xem</h3>
+        <p className="text-gray-500 text-lg">Hãy xem vài tập phim để lịch sử hiển thị tại đây!</p>
         </div>
       </div>
     );
@@ -172,7 +173,7 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
     {
       scroll && (
         <div className={`${scroll ? 'my-0' : 'my-6'}`}>
-        <Title name={name} anime={scroll ? 'History' : ''} />
+        <Title name={name} />
       </div>
       )
     }
@@ -185,7 +186,7 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
             <button
               onClick={scrollLeft}
               className="hidden md:flex absolute -left-10 top-1/2 -translate-y-1/2 z-30 w-10 h-10 text-gray-400 hover:text-[#f47521] rounded-full items-center justify-center transition-all duration-300 backdrop-blur-sm"
-              title="Scroll Left"
+              title="Cuộn sang trái"
             >
               <FaChevronLeft size={20} />
             </button>
@@ -196,7 +197,7 @@ export default function EpisodeHistory({ historyData = [], name = "Your Watch Hi
             <button
               onClick={scrollRight}
               className="hidden md:flex absolute -right-10 top-1/2 -translate-y-1/2 z-30 w-10 h-10  text-gray-400 hover:text-[#f47521] rounded-full items-center justify-center transition-all duration-300 backdrop-blur-sm"
-              title="Scroll Right"
+              title="Cuộn sang phải"
             >
               <FaChevronRight size={20} />
             </button>

@@ -14,13 +14,17 @@ export default function Anime() {
     const {id} = useParams();
     useEffect(() => {
         dispatch(fetchCardAnimeData(id));
-    }, [dispatch]);
-    const {CardAnimeData, loading} = useSelector((state) => state.AnimeData);
+    }, [dispatch, id]);
+    const {CardAnimeData, loading, error} = useSelector((state) => state.AnimeData);
 
     const data = CardAnimeData?.data?.data;
     const relatedAnimes = CardAnimeData?.data?.data?.relatedAnimes;
     const recommendedAnimes = CardAnimeData?.data?.data?.recommendedAnimes;
 
+
+    if (id?.startsWith("animapper-") && !loading && (error || CardAnimeData?.success === false)) {
+        return <div className="min-h-screen bg-black text-white flex flex-col gap-4 justify-center items-center p-6 text-center"><p role="alert">Chưa tải được thông tin AniMapper.</p><button className="bg-[#f47521] rounded-lg px-4 py-2 text-black" onClick={() => dispatch(fetchCardAnimeData(id))}>Thử lại</button></div>;
+    }
 
     // Show loading animation while data is loading
     if (loading || !data) {
@@ -56,7 +60,7 @@ export default function Anime() {
               transition={{ duration: .6}}
               className='mt-10'
             >
-                <AnimeCards data={relatedAnimes} name={'Related'} scroll={true}  />
+                <AnimeCards data={relatedAnimes} name={"Liên quan"} scroll={true}  />
             </motion.div>
 
             <motion.div 
@@ -67,7 +71,7 @@ export default function Anime() {
               transition={{ duration: .6}}
               className='mt-5'
             >
-                <AnimeCards data={recommendedAnimes} name={'Recommended'} scroll={true}  />
+                <AnimeCards data={recommendedAnimes} name={"Đề xuất"} scroll={true}  />
             </motion.div>
         </div>
     )

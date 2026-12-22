@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useRef, useEffect } from "react";
 import Title from "./Title";
 import { FaHeart, FaBookmark, FaPlay } from "react-icons/fa";
@@ -31,7 +32,7 @@ export default function AnimeCards({
 
   const handleAddToFavorites = async (item) => {
     if (!user) {
-      error('Please login to add to favorites');
+      error("Vui lòng đăng nhập để thêm vào yêu thích");
       dispatch(setShowAuthModel(true));
       return;
     }
@@ -46,21 +47,21 @@ export default function AnimeCards({
 
 
       if (result.success) {
-        success(result.message || `${item.name} added to favorites!`);
+        success(result.message || `${item.name} đã được thêm vào yêu thích!`);
       } else {
-        const errorMessage = result.message || (result.error?.message) || 'Failed to add to favorites';
+        const errorMessage = result.message || (result.error?.message) || "Không thêm được vào yêu thích";
         error(errorMessage);
       }
     } catch (err) {
 
-      const errorMessage = err?.response?.data?.message || err?.message || 'Failed to add to favorites';
+      const errorMessage = err?.response?.data?.message || err?.message || "Không thêm được vào yêu thích";
       error(errorMessage);
     }
   };
 
   const handleAddToWatchlist = async (item) => {
     if (!user) {
-      error('Please login to add to watchlist');
+      error("Vui lòng đăng nhập để thêm vào danh sách xem sau");
       dispatch(setShowAuthModel(true));
       return;
     }
@@ -71,12 +72,12 @@ export default function AnimeCards({
       })).unwrap();
 
       if (result.success) {
-        success(result.message || 'Added to watchlist successfully');
+        success(result.message || "Đã thêm vào danh sách xem sau");
       } else {
-        error(result.message || (result.error?.message) || 'Failed to add to watchlist');
+        error(result.message || (result.error?.message) || "Không thêm được vào danh sách xem sau");
       }
     } catch (err) {
-      error(err?.response?.data?.message || err?.message || 'Failed to add to watchlist');
+      error(err?.response?.data?.message || err?.message || "Không thêm được vào danh sách xem sau");
     }
   };
 
@@ -176,7 +177,7 @@ export default function AnimeCards({
                   type="button"
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddToFavorites(item); }}
                   className="w-6 h-6 md:h-10 md:w-10  flex items-center justify-center rounded-full bg-gray-900/80 backdrop-blur-sm border text-gray-400 border-[#f47521] hover:text-[#f47521] hover:bg-[#f47521]/10 transition-all duration-300"
-                  title="Add to Favorites"
+                  title="Thêm vào yêu thích"
                 >
                   <FaHeart className="text-xs md:text-base" />
                 </button>
@@ -184,7 +185,7 @@ export default function AnimeCards({
                   type="button"
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddToWatchlist(item); }}
                   className="w-6 h-6 md:h-10 md:w-10 flex items-center justify-center rounded-full bg-gray-900/80 backdrop-blur-sm border text-gray-400 border-[#f47521] hover:text-[#f47521] hover:bg-[#f47521]/10 transition-all duration-300"
-                  title="Add to Watchlist"
+                  title="Thêm vào xem sau"
                 >
                   <FaBookmark className="text-xs md:text-base" />
                 </button>
@@ -195,19 +196,19 @@ export default function AnimeCards({
                 <div className="space-y-1">
                   {item.type && (
                     <span className="md:inline-block bg-[#f47521]/20 text-[#f47521] px-2 py-1 rounded text-xs font-medium border border-[#f47521]/30">
-                      {item.type}
+                      {viLabel(item.type)}
                     </span>
                   )}
                   {item.episodes?.sub && (
                     <div className="hidden md:flex items-center gap-1 text-sm text-gray-300">
                       <MdVideoLibrary className="text-[#f47521]" size={12} />
-                      <span>Sub | {item.episodes.sub} Episodes</span>
+                      <span>Phụ đề | {item.episodes.sub} Tập</span>
                     </div>
                   )}
                   {item.episodes?.dub && (
                     <div className="hidden md:flex items-center gap-1 text-sm text-gray-300">
                       <MdVideoLibrary className="text-[#f47521]" size={12} />
-                      <span>Dub | {item.episodes.dub} Episodes</span>
+                      <span>Lồng tiếng | {item.episodes.dub} Tập</span>
                     </div>
                   )}
 
@@ -229,9 +230,9 @@ export default function AnimeCards({
             {/* Episode Info - Always Visible */}
             <div className="flex items-center justify-between text-xs text-gray-400">
               <div className="flex items-center gap-2">
-                {item.episodes?.sub && <span>Sub</span>}
+                {item.episodes?.sub && <span>Phụ đề</span>}
                 {item.episodes?.sub && item.episodes?.dub && <span>|</span>}
-                {item.episodes?.dub && <span>Dub</span>}
+                {item.episodes?.dub && <span>Lồng tiếng</span>}
               </div>
 
             </div>
@@ -244,7 +245,7 @@ export default function AnimeCards({
   return (
     <div className="w-full max-w-[98%] mx-auto px-2 sm:px-4 md:px-6 py-4 text-white font-['Crunchyroll_Atyp',_sans-serif] relative">
       <div className={`${scroll ? 'my-0' : 'my-6'}`}>
-        <Title name={name} anime={scroll ? 'Animes' : ''} />
+        <Title name={name} anime={scroll ? "Anime" : ''} />
       </div>
       {scroll ? (
         <div className="relative">

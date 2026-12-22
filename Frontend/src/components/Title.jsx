@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React from 'react';
 
 export default function Title({ name, anime }) {
@@ -15,13 +16,13 @@ export default function Title({ name, anime }) {
                         : 'text-xl sm:text-2xl md:text-3xl lg:text-4xl'
                     }`}>
                     <span className={`${anime ? 'text-white' : 'text-[#f47521]'} `}>
-                        {name}
+                        {viLabel(name)}
                     </span>
                     {anime && (
                         <>
                             <span className="text-gray-400 mx-2">•</span>
                             <span className="text-[#f47521]">
-                                {anime}
+                                {viLabel(anime)}
                             </span>
                         </>
                     )}

@@ -24,7 +24,7 @@ export default function Homeview({AnimeData, loading}) {
 
  const handleAddToFavorites = async (item) => {
     if (!user) {
-      error('Please login to add to favorites');
+      error("Vui lòng đăng nhập để thêm vào yêu thích");
       dispatch(setShowAuthModel(true));
       return;
     }
@@ -39,21 +39,21 @@ export default function Homeview({AnimeData, loading}) {
    
 
       if (result.success) {
-        success(result.message || `${item.name} added to favorites!`);
+        success(result.message || `${item.name} đã được thêm vào yêu thích!`);
       } else {
-        const errorMessage = result.message || (result.error?.message) || 'Failed to add to favorites';
+        const errorMessage = result.message || (result.error?.message) || "Không thêm được vào yêu thích";
         error(errorMessage);
       }
     } catch (err) {
      
-      const errorMessage = err?.response?.data?.message || err?.message || 'Failed to add to favorites';
+      const errorMessage = err?.response?.data?.message || err?.message || "Không thêm được vào yêu thích";
       error(errorMessage);
     }
   };
 
   const handleAddToWatchlist = async (item) => {
     if (!user) {
-      error('Please login to add to watchlist');
+      error("Vui lòng đăng nhập để thêm vào danh sách xem sau");
             dispatch(setShowAuthModel(true));
       return;
     }
@@ -64,12 +64,12 @@ export default function Homeview({AnimeData, loading}) {
       })).unwrap();
 
       if (result.success) {
-        success(result.message || 'Added to watchlist successfully');
+        success(result.message || "Đã thêm vào danh sách xem sau");
       } else {
-        error(result.message || (result.error?.message) || 'Failed to add to watchlist');
+        error(result.message || (result.error?.message) || "Không thêm được vào danh sách xem sau");
       }
     } catch (err) {
-      error(err?.response?.data?.message || err?.message || 'Failed to add to watchlist');
+      error(err?.response?.data?.message || err?.message || "Không thêm được vào danh sách xem sau");
     }
   };
 
@@ -212,7 +212,7 @@ export default function Homeview({AnimeData, loading}) {
       <div className="absolute inset-0 w-full h-full">
         <img
           src={currentSlide.poster}
-          alt={`${currentSlide.name} Poster`}
+          alt={`${currentSlide.name} - ảnh bìa`}
           className="w-full h-full object-cover transition-all duration-1000 ease-in-out transform animate-ken-burns"
           style={{
             animation: 'kenBurns 15s ease-in-out infinite alternate'
@@ -260,20 +260,20 @@ export default function Homeview({AnimeData, loading}) {
                 className="group flex items-center gap-2 bg-[#f47521] text-black font-bold px-3 py-2 rounded-lg transition-all duration-500 text-sm hover:bg-[#ff6600]"
               >
                 <FaPlay size={12} />
-                <span>Watch Now</span>
+                <span>Xem ngay</span>
               </button>
 
               <button 
-                title="Add to Watchlist" 
+                title="Thêm vào xem sau"
                onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddToWatchlist(currentSlide); }}
                 className="group flex items-center gap-2 bg-transparent border border-[#f47521] text-[#f47521] hover:text-black px-3 py-2 rounded-lg text-sm transition-all duration-500 hover:bg-[#ff6600]"
               >
                 <RiBookmarkLine size={14} className="text-[#f47521] group-hover:text-black" />
-                <span>Add to Watchlist</span>
+                <span>Thêm vào danh sách xem sau</span>
               </button>
 
               <button 
-               title="Add to Favorites"
+               title="Thêm vào yêu thích"
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddToFavorites(currentSlide); }}
                 className="group flex items-center justify-center h-9 w-9 bg-transparent border border-[#f47521] text-[#f47521] rounded-lg transition-all duration-500 hover:bg-[#ff6600] hover:text-black"
               >

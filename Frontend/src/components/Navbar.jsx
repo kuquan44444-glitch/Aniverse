@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -186,7 +187,7 @@ export default function Navbar() {
               <button 
                 className="lg:hidden mobile-menu-trigger p-2 text-white hover:text-[#f47521] transition-colors duration-500"
                 onClick={toggleMenu}
-                aria-label="Toggle menu"
+                aria-label="Mở hoặc đóng menu"
               >
                 <FaBars size={20} />
               </button>
@@ -210,7 +211,7 @@ export default function Navbar() {
                       ? "text-[#f47521] border-b-2 border-[#f47521]" : "text-white hover:border-b-2 hover:text-[#f47521] hover:border-[#f47521]"
                   }`}
                 >
-                  {item}
+                  {viLabel(item)}
                 </button>
               ))}
 
@@ -242,7 +243,7 @@ export default function Navbar() {
                     setGenreOpen(false);
                   }}
                 >
-                  More 
+                  Thêm
                   <FaChevronDown 
                     size={14} 
                     className={`transition-transform duration-500 ${moreOpen ? 'rotate-180' : ''}`} 
@@ -267,7 +268,7 @@ export default function Navbar() {
                               ? "text-[#f47521] border-b-2 border-[#f47521]" : "text-white hover:border-b-2 hover:text-[#f47521] hover:border-[#f47521]"
                           }`}
                         >
-                          {item}
+                          {viLabel(item)}
                         </button>
                       ))}
                     </motion.div>
@@ -302,7 +303,7 @@ export default function Navbar() {
                     setGenreOpen(false);
                   }}
                 >
-                  Category 
+                  Danh mục
                   <FaChevronDown 
                     size={14} 
                     className={`transition-transform duration-500 ${categoryOpen ? 'rotate-180' : ''}`} 
@@ -328,7 +329,7 @@ export default function Navbar() {
                               isActive ? "text-[#f47521] border-b-2 border-[#f47521]" : "text-white hover:border-b-2 hover:text-[#f47521] hover:border-[#f47521]"
                             }`}
                           >
-                            {item.replace(/-/g, " ")}
+                            {viLabel(item)}
                           </NavLink>
                         ))}
                       </div>
@@ -364,7 +365,7 @@ export default function Navbar() {
                     setMoreOpen(false);
                   }}
                 >
-                  Genres 
+                  Thể loại
                   <FaChevronDown 
                     size={14} 
                     className={`transition-transform duration-500 ${genreOpen ? 'rotate-180' : ''}`} 
@@ -390,7 +391,7 @@ export default function Navbar() {
                               isActive ? "text-[#f47521] border-b-2 border-[#f47521]" : "text-white hover:border-b-2 hover:text-[#f47521] hover:border-[#f47521]"
                             }`}
                           >
-                            {item.replace(/-/g, " ")}
+                            {viLabel(item)}
                           </NavLink>
                         ))}
                       </div>
@@ -433,7 +434,7 @@ export default function Navbar() {
                   <img 
                     src={user.avatar} 
                     className="w-8 h-8 rounded-full object-cover" 
-                    alt="Profile" 
+                    alt="Hồ sơ"
                   />
                 </NavLink>
               ) : (
@@ -441,7 +442,7 @@ export default function Navbar() {
                   onClick={() => dispatch(setShowAuthModel(true))}
                   className="px-4 py-2 bg-[#f47521] hover:bg-[#ff6600] text-black rounded-lg text-sm font-medium transition-all duration-500 hover:shadow-lg"
                 >
-                  Sign In
+                  Đăng nhập
                 </button>
               )}
             </div>
@@ -489,7 +490,7 @@ export default function Navbar() {
                 <button 
                   onClick={() => setMenuOpen(false)}
                   className="p-2 text-gray-400 hover:text-white transition-colors duration-500"
-                  aria-label="Close menu"
+                  aria-label="Đóng menu"
                 >
                   <FaTimes size={18} />
                 </button>
@@ -502,7 +503,7 @@ export default function Navbar() {
                   {/* Main Navigation */}
                   <div>
                     <h3 className="text-lg font-semibold text-[#f47521] uppercase tracking-wider mb-3">
-                      Navigation
+                      Điều hướng
                     </h3>
                     <div className="space-y-1">
                       {[...navItems, ...moreItems].map((item) => (
@@ -515,7 +516,7 @@ export default function Navbar() {
                               : "text-white hover:text-[#f47521] hover:bg-white/5"
                           }`}
                         >
-                          {item}
+                          {viLabel(item)}
                         </button>
                       ))}
                     </div>
@@ -539,7 +540,7 @@ export default function Navbar() {
                       }}
                       className={`flex items-center justify-between w-full text-lg font-semibold text-[#f47521] uppercase tracking-wider mb-3 transition-all duration-500 `}
                     >
-                      <span className={`${isCategoryPage ? "border-b-2 border-[#f47521]" : ""}`}> Categories</span>
+                      <span className={`${isCategoryPage ? "border-b-2 border-[#f47521]" : ""}`}> Danh mục</span>
                      
                       <FaChevronDown 
                         size={12} 
@@ -566,7 +567,7 @@ export default function Navbar() {
                                   isActive ? "text-[#f47521] bg-[#f47521]/10" : "text-white hover:text-[#f47521] hover:bg-white/5"
                                 }`}
                               >
-                                {item.replace(/-/g, " ")}
+                                {viLabel(item)}
                               </NavLink>
                             ))}
                           </div>
@@ -593,7 +594,7 @@ export default function Navbar() {
                       }}
                       className={`flex items-center justify-between w-full text-lg text-[#f47521] font-semibold uppercase tracking-wider mb-3 `}
                     >
-                      <span className={`${ isGenrePage ? "border-b-2 border-[#f47521]" : ""}`}> Genres</span>
+                      <span className={`${ isGenrePage ? "border-b-2 border-[#f47521]" : ""}`}> Thể loại</span>
                      
                       <FaChevronDown 
                         size={12} 
@@ -620,7 +621,7 @@ export default function Navbar() {
                                   isActive ? "text-[#f47521] bg-[#f47521]/10" : "text-white hover:text-[#f47521] hover:bg-white/5"
                                 }`}
                               >
-                                {item.replace(/-/g, " ")}
+                                {viLabel(item)}
                               </NavLink>
                             ))}
                           </div>

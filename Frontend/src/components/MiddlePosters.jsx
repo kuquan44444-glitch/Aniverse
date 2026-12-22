@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React from "react";
 import { FaPlay, FaHeart } from "react-icons/fa";
 import { RiBookmarkLine } from "react-icons/ri";
@@ -19,7 +20,7 @@ export default function MiddlePosters({ data }) {
 
   const handleAddToWatchlist = async (item) => {
     if (!user) {
-      error('Please login to add to watchlist');
+      error("Vui lòng đăng nhập để thêm vào danh sách xem sau");
       dispatch(setShowAuthModel(true));
       return;
     }
@@ -30,12 +31,12 @@ export default function MiddlePosters({ data }) {
       })).unwrap();
 
       if (result.success) {
-        success(result.message || 'Added to watchlist successfully');
+        success(result.message || "Đã thêm vào danh sách xem sau");
       } else {
-         error(result.message || (result.error?.message) || 'Failed to add to watchlist');
+         error(result.message || (result.error?.message) || "Không thêm được vào danh sách xem sau");
       }
     } catch (err) {
-     error(err?.response?.data?.message || err?.message || 'Failed to add to watchlist');
+     error(err?.response?.data?.message || err?.message || "Không thêm được vào danh sách xem sau");
     }
   };
 
@@ -47,7 +48,7 @@ export default function MiddlePosters({ data }) {
           <div className="relative w-full lg:w-1/2 max-w-[600px] cursor-pointer overflow-hidden rounded-xl group">
             <img
               src={posterData.poster}
-              alt={posterData.name || "Anime poster"}
+              alt={posterData.name || "Ảnh bìa anime"}
               className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-150 rounded-xl"
             />
             
@@ -61,7 +62,7 @@ export default function MiddlePosters({ data }) {
                   
                   className="text-[#f47521] ml-1" size={20} />
                 </div>
-                <p className="text-[#f47521] font-semibold text-lg">Watch Now</p>
+                <p className="text-[#f47521] font-semibold text-lg">Xem ngay</p>
               </div>
             </div>
             
@@ -80,7 +81,7 @@ export default function MiddlePosters({ data }) {
             <div className="flex items-center space-y-1 gap-3">
             <div className="h-8 w-1 bg-[#f47521] rounded-full"></div>
               <h2 className="text-2xl sm:text-3xl font-bold text-white group-hover:text-[#f47521] transition-colors duration-300">
-                {posterData.name || "Untitled"}
+                {posterData.name || "Chưa có tên"}
               </h2>
              
             </div>
@@ -90,18 +91,18 @@ export default function MiddlePosters({ data }) {
               {posterData.episodes?.sub && (
                 <div className="flex items-center gap-2 bg-gray-800/60 px-2 py-2 rounded-lg">
                   <MdVideoLibrary className="text-[#f47521]" size={14} />
-                  <span className="text-xs text-gray-300">SUB {posterData.episodes.sub} Episodes</span>
+                  <span className="text-xs text-gray-300">Phụ đề {posterData.episodes.sub} Tập</span>
                 </div>
               )}
               {posterData.episodes?.dub && (
                 <div className="flex items-center gap-2 bg-gray-800/60 px-2 py-2 rounded-lg">
                   <MdVideoLibrary className="text-[#f47521]" size={14} />
-                  <span className="text-xs text-gray-300">DUB {posterData.episodes.dub} Episodes</span>
+                  <span className="text-xs text-gray-300">Lồng tiếng {posterData.episodes.dub} Tập</span>
                 </div>
               )}
               {posterData.type && (
                 <span className="bg-[#f47521]/20 text-[#f47521] px-3 py-2 rounded-lg text-xs font-medium border border-[#f47521]/30">
-                  {posterData.type}
+                  {viLabel(posterData.type)}
                 </span>
               )}
             </div>
@@ -115,7 +116,7 @@ export default function MiddlePosters({ data }) {
               <p className="text-base text-gray-100 leading-relaxed">
                 {posterData.description?.length > 280
                   ? posterData.description.slice(0, 280) + "..."
-                  : posterData.description || "No description available."}
+                  : posterData.description || "Chưa có nội dung giới thiệu."}
               </p>
             </div>
 
@@ -130,7 +131,7 @@ export default function MiddlePosters({ data }) {
                 className="group relative overflow-hidden bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-4 py-2 rounded-xl transition-all duration-300 flex items-center gap-2"
               >
                 <FaPlay size={14} />
-                <span className="text-sm font-semibold">START WATCHING</span>
+                <span className="text-sm font-semibold">XEM PHIM</span>
               </button>
               
               <button 
@@ -138,7 +139,7 @@ export default function MiddlePosters({ data }) {
                 className="group relative flex items-center justify-center gap-2 bg-gray-900/80 backdrop-blur-sm border-2 border-[#f47521]/50 text-[#f47521] hover:border-[#f47521] hover:bg-[#f47521]/10 rounded-xl px-4 py-2 transition-all duration-300"
               >
                 <RiBookmarkLine size={18} className="transition-transform duration-300" />
-                <span className="text-sm font-semibold">ADD TO WATCHLIST</span>
+                <span className="text-sm font-semibold">THÊM VÀO XEM SAU</span>
               </button>
             </div>
           </div>

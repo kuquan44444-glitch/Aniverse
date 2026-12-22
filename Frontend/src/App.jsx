@@ -149,11 +149,11 @@ function App() {
                             setIsChatOpen(true);
                         }}
                         className="relative w-12 lg:w-16 flex items-center justify-center hover:scale-105 transition-all duration-700"
-                        title="AI Chat Assistant"
+                        title="Trợ lý trò chuyện AI"
                     >
                         <img
                             src={aigirl}
-                            alt="AI Assistant"
+                            alt="Trợ lý AI"
                             className="w-full h-full object-contain animate-img"
                         />
                     </button>
@@ -168,8 +168,8 @@ function App() {
                         >
                             <div className="bg-gray-900/80 backdrop-blur-sm text-[#f47521] text-xs py-2 px-2 rounded-lg shadow-lg 
                             border border-[#f47521]/20 whitespace-nowrap animate-bounce">
-                                Hi {user?.username ? user?.username : ''
-                                }, I'm your AI Chat Assistant!
+                                Chào {user?.username ? user?.username : ''
+                                }, tôi là trợ lý AI của bạn!
                                 <div className="absolute bottom-1 right-20 transform translate-y-full">
                                     <div className="w-2 h-2 bg-gray-900/90 border-r border-b border-[#f47521]/20 rotate-45" />
                                 </div>

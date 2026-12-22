@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useState } from "react";
 import {
     FaPlay,
@@ -26,7 +27,7 @@ export default function Season({ data }) {
 
     const handleAddToFavorites = async (item) => {
         if (!user) {
-            error('Please login to add to favorites');
+            error("Vui lòng đăng nhập để thêm vào yêu thích");
             dispatch(setShowAuthModel(true));
             return;
         }
@@ -46,21 +47,21 @@ export default function Season({ data }) {
 
             if (result.success) {
                 success(result.message || `${item.name
-                    } added to favorites!`);
+                    } đã được thêm vào yêu thích!`);
             } else {
-                const errorMessage = result.message || (result.error?.message) || 'Failed to add to favorites';
+                const errorMessage = result.message || (result.error?.message) || "Không thêm được vào yêu thích";
                 error(errorMessage);
             }
         } catch (err) {
 
-            const errorMessage = err?.response?.data?.message || err?.message || 'Failed to add to favorites';
+            const errorMessage = err?.response?.data?.message || err?.message || "Không thêm được vào yêu thích";
             error(errorMessage);
         }
     };
 
     const handleAddToWatchlist = async (item) => {
         if (!user) {
-            error('Please login to add to watchlist');
+            error("Vui lòng đăng nhập để thêm vào danh sách xem sau");
             dispatch(setShowAuthModel(true));
             return;
         }
@@ -76,12 +77,12 @@ export default function Season({ data }) {
             })).unwrap();
 
             if (result.success) {
-                success(result.message || 'Added to watchlist successfully');
+                success(result.message || "Đã thêm vào danh sách xem sau");
             } else {
-                error(result.message || (result.error?.message) || 'Failed to add to watchlist');
+                error(result.message || (result.error?.message) || "Không thêm được vào danh sách xem sau");
             }
         } catch (err) {
-            error(err?.response?.data?.message || err?.message || 'Failed to add to watchlist');
+            error(err?.response?.data?.message || err?.message || "Không thêm được vào danh sách xem sau");
         }
     };
 
@@ -103,6 +104,7 @@ export default function Season({ data }) {
         malId
     } = data.anime.info;
     const { studios, genres, producers } = data.anime.moreInfo;
+    const metadataOnly = data.metadataOnly === true;
     const item = {
         id: id || malId || anilistId,
         name,
@@ -132,10 +134,11 @@ export default function Season({ data }) {
                                     <img src={poster}
                                         alt={name}
                                         className="w-full h-auto rounded-lg shadow-2xl transform group-hover:scale-150 transition-all duration-500" />
-                                 <div className="absolute inset-0 w-full text-[#f47521]  bg-gray-950/70 opacity-0 hover:opacity-100 transition-all duration-500 h-full flex justify-center items-center">
+                                 {!metadataOnly && <div className="absolute inset-0 w-full text-[#f47521]  bg-gray-950/70 opacity-0 hover:opacity-100 transition-all duration-500 h-full flex justify-center items-center">
                                     <div 
                                     onClick={
                                         () => {
+                                            if (metadataOnly) return;
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
@@ -143,13 +146,14 @@ export default function Season({ data }) {
                                         }
                                     }
                                     className="hover:scale-110 cursor-pointer transition-all duration-500"><FaPlay size={35} /></div>  
-                                      </div>
+                                      </div>}
                                 </div>
                             </div>
                             {/* Anime name below poster */}
                             <h1 className="text-xl font-black leading-tight text-[#f47521] drop-shadow-lg text-center">
                                 {name}
                             </h1>
+                            {metadataOnly && <p className="text-sm text-gray-300">{data.anime.info.totalEpisodes ? data.anime.info.totalEpisodes + " tập" : "Chưa rõ số tập"} · {data.anime.info.status || "Chưa rõ trạng thái"}</p>}
                         </div>
 
                         {/* Mobile Content Section */}
@@ -161,7 +165,7 @@ export default function Season({ data }) {
                             <div className="bg-gray-900/10 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-6 space-y-4">
                                 <h3 className="text-xl font-bold text-white flex items-center gap-3">
                                     <div className="w-1 h-6 bg-[#f47521] rounded-full"></div>
-                                    Synopsis
+                                    Tóm tắt nội dung
                                 </h3>
                                 <div className="space-y-3">
                                     <div className="relative overflow-hidden">
@@ -185,7 +189,7 @@ export default function Season({ data }) {
                                             }
                                                 className="inline-flex items-center gap-2 text-sm font-semibold text-[#f47521] hover:text-white transition-all duration-300 group">
                                                 <span>{
-                                                    showFullDescription ? "Show Less" : "Read More"
+                                                    showFullDescription ? "Thu gọn" : "Đọc thêm"
                                                 }</span>
                                                 <svg className={
                                                     `w-4 h-4 transition-transform duration-300 group-hover:translate-y-0.5 ${showFullDescription ? 'rotate-180' : ''
@@ -215,10 +219,10 @@ export default function Season({ data }) {
                                             <FaStar className="text-[#f47521]"
                                                 size={20} />
                                         </div>
-                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Rating</p>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Đánh giá</p>
                                         <p className="text-lg font-bold text-white">
                                             {
-                                                stats?.rating || "N/A"
+                                                stats?.rating || "Chưa rõ"
                                             }</p>
                                     </div>
                                     <div className="text-center space-y-1">
@@ -226,10 +230,10 @@ export default function Season({ data }) {
                                             <MdSubtitles className="text-[#f47521]"
                                                 size={20} />
                                         </div>
-                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Sub Episodes</p>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập phụ đề</p>
                                         <p className="text-lg font-bold text-white">
                                             {
-                                                stats?.episodes?.sub || "N/A"
+                                                stats?.episodes?.sub || "Chưa rõ"
                                             }</p>
                                     </div>
                                     <div className="text-center space-y-1">
@@ -237,10 +241,10 @@ export default function Season({ data }) {
                                             <MdHd className="text-[#f47521]"
                                                 size={20} />
                                         </div>
-                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Dub Episodes</p>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập lồng tiếng</p>
                                         <p className="text-lg font-bold text-white">
                                             {
-                                                stats?.episodes?.dub || "N/A"
+                                                stats?.episodes?.dub || "Chưa rõ"
                                             }</p>
                                     </div>
                                     <div className="text-center space-y-1">
@@ -248,11 +252,11 @@ export default function Season({ data }) {
                                             <FaClock className="text-[#f47521]"
                                                 size={20} />
                                         </div>
-                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Studio</p>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Hãng sản xuất</p>
                                         <p className="text-lg font-bold text-white truncate"
                                             title={studios}>
                                             {
-                                                studios || "N/A"
+                                                studios || "Chưa rõ"
                                             }</p>
                                     </div>
                                     <div className="text-center space-y-1">
@@ -260,11 +264,11 @@ export default function Season({ data }) {
                                                 <MdHd className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Quality</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Chất lượng</p>
                                             <p className="text-lg font-bold text-white truncate"
                                                 title={studios}>
                                                 {
-                                                    stats.quality || "N/A"
+                                                    stats.quality || "Chưa rõ"
                                                 }</p>
                                         </div>
                                 </div>
@@ -274,16 +278,18 @@ export default function Season({ data }) {
                             <div className="flex flex-wrap items-center gap-3">
                                 <button onClick={
                                     () => {
-                                        navigate(`/episodes/${id || malId || anilistId
+                                        if (metadataOnly) return;
+                                            navigate(`/episodes/${id || malId || anilistId
                                             }/${name}`)
                                         dispatch(clearEpisodeImage());
                                         dispatch(setEpisodeImage(poster));
                                     }
                                 }
-                                    className="group relative overflow-hidden bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-3 py-4 rounded-xl transition-all duration-300">
+                                    disabled={metadataOnly}
+                                    className="group relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-3 py-4 rounded-xl transition-all duration-300">
                                     <div className="relative flex items-center gap-1">
                                         <FaPlay size={15} />
-                                        <span className="text-sm font-bold">START WATCHING</span>
+                                        <span className="text-sm font-bold">{metadataOnly ? "CHƯA CÓ NGUỒN PHÁT" : "XEM PHIM"}</span>
                                     </div>
                                 </button>
 
@@ -294,7 +300,7 @@ export default function Season({ data }) {
                                         handleAddToWatchlist(item);
                                     }
                                 }
-                                title=" Add to Watchlist"
+                                title="Thêm vào xem sau"
                                     className="group relative flex items-center justify-center w-14 h-14 bg-gray-900/80 backdrop-blur-sm border-2 border-[#f47521]/50 text-[#f47521] hover:border-[#f47521] hover:bg-[#f47521]/10 rounded-xl transition-all duration-300 ">
                                     <RiBookmarkLine size={22}
                                         className="group-hover:scale-110 transition-transform duration-300" />
@@ -308,7 +314,7 @@ export default function Season({ data }) {
                                         handleAddToFavorites(item);
                                     }
                                 }
-                                 title="Add to Favorites"
+                                 title="Thêm vào yêu thích"
                                     className="group relative flex items-center justify-center w-14 h-14 bg-gray-900/80 backdrop-blur-sm border-2 border-gray-600/50 text-gray-400 hover:border-[#f47521]/50 hover:text-[#f47521] hover:bg-[#f47521]/10 rounded-xl transition-all duration-300">
                                     <FaHeart size={20}
                                         className="group-hover:scale-110 transition-transform duration-300" />
@@ -327,7 +333,7 @@ export default function Season({ data }) {
                                                 <div className="space-y-3">
                                                     <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
                                                         <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
-                                                        Genres
+                                                        Thể loại
                                                     </h4>
                                                     <div className="flex flex-wrap gap-3">
                                                         {
@@ -338,7 +344,7 @@ export default function Season({ data }) {
                                                                 }
                                                                     key={genre}
                                                                     className="group cursor-pointer bg-gray-800/60  border border-gray-700/50 hover:border-[#f47521]/50 px-3 py-2 rounded-lg text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
-                                                                    {genre} </span>
+                                                                    {viLabel(genre)} </span>
                                                             ))
                                                         } </div>
                                                 </div>
@@ -350,7 +356,7 @@ export default function Season({ data }) {
                                                 <div className="space-y-3">
                                                     <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
                                                         <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
-                                                        Producers
+                                                        Nhà sản xuất
                                                     </h4>
                                                     <div className="flex flex-wrap gap-3">
                                                         {
@@ -385,7 +391,7 @@ export default function Season({ data }) {
                                 <div className="bg-gray-900/10 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-6 space-y-4 mb-5">
                                     <h3 className="text-xl font-bold text-white flex items-center gap-3">
                                         <div className="w-1 h-6 bg-[#f47521] rounded-full"></div>
-                                        Synopsis
+                                        Tóm tắt nội dung
                                     </h3>
                                     <div className="space-y-3">
                                         <div className="relative overflow-hidden">
@@ -409,7 +415,7 @@ export default function Season({ data }) {
                                                 }
                                                     className="inline-flex items-center gap-2 text-sm font-semibold text-[#f47521] hover:text-white transition-all duration-300 group">
                                                     <span>{
-                                                        showFullDescription ? "Show Less" : "Read More"
+                                                        showFullDescription ? "Thu gọn" : "Đọc thêm"
                                                     }</span>
                                                     <svg className={
                                                         `w-4 h-4 transition-transform duration-300 ${showFullDescription ? 'rotate-180' : ''
@@ -436,10 +442,10 @@ export default function Season({ data }) {
                                                 <FaStar className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Rating</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Đánh giá</p>
                                             <p className="text-lg font-bold text-white">
                                                 {
-                                                    stats?.rating || "N/A"
+                                                    stats?.rating || "Chưa rõ"
                                                 }</p>
                                         </div>
                                         <div className="text-center space-y-2">
@@ -447,10 +453,10 @@ export default function Season({ data }) {
                                                 <MdSubtitles className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Sub Episodes</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập phụ đề</p>
                                             <p className="text-lg font-bold text-white">
                                                 {
-                                                    stats?.episodes?.sub || "N/A"
+                                                    stats?.episodes?.sub || "Chưa rõ"
                                                 }</p>
                                         </div>
                                         <div className="text-center space-y-2">
@@ -458,10 +464,10 @@ export default function Season({ data }) {
                                             <MdSubtitles className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Dub Episodes</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập lồng tiếng</p>
                                             <p className="text-lg font-bold text-white">
                                                 {
-                                                    stats?.episodes?.dub || "N/A"
+                                                    stats?.episodes?.dub || "Chưa rõ"
                                                 }</p>
                                         </div>
                                         <div className="text-center space-y-2">
@@ -469,11 +475,11 @@ export default function Season({ data }) {
                                                 <FaClock className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Studio</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Hãng sản xuất</p>
                                             <p className="text-lg font-bold text-white truncate"
                                                 title={studios}>
                                                 {
-                                                    studios || "N/A"
+                                                    studios || "Chưa rõ"
                                                 }</p>
                                         </div>
                                         <div className="text-center space-y-2">
@@ -481,11 +487,11 @@ export default function Season({ data }) {
                                                 <MdHd className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Quality</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Chất lượng</p>
                                             <p className="text-lg font-bold text-white truncate"
                                                 title={studios}>
                                                 {
-                                                    stats.quality || "N/A"
+                                                    stats.quality || "Chưa rõ"
                                                 }</p>
                                         </div>
                                     </div>
@@ -495,16 +501,18 @@ export default function Season({ data }) {
                                 <div className="flex flex-wrap items-center gap-4 mb-5">
                                     <button onClick={
                                         () => {
+                                            if (metadataOnly) return;
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
                                             dispatch(setEpisodeImage(poster));
                                         }
                                     }
-                                        className="group relative overflow-hidden bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-8 py-4 rounded-xl transition-all duration-300   transform">
+                                        disabled={metadataOnly}
+                                        className="group relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-8 py-4 rounded-xl transition-all duration-300   transform">
                                         <div className="relative flex items-center gap-3">
                                             <FaPlay size={18} />
-                                            <span className="text-base font-bold">START WATCHING</span>
+                                            <span className="text-base font-bold">{metadataOnly ? "CHƯA CÓ NGUỒN PHÁT" : "XEM PHIM"}</span>
                                         </div>
                                     </button>
 
@@ -515,7 +523,7 @@ export default function Season({ data }) {
                                             handleAddToWatchlist(item);
                                         }
                                     }
-                                    title=" Add to Watchlist"
+                                    title="Thêm vào xem sau"
                                         className="group relative flex items-center justify-center w-14 h-14 bg-gray-900/80 backdrop-blur-sm border-2 border-[#f47521]/50 text-[#f47521] hover:border-[#f47521] hover:bg-[#f47521]/10 rounded-xl transition-all duration-300 ">
                                         <RiBookmarkLine size={22}
                                             className="group-hover:scale-110 transition-transform duration-300" />
@@ -529,7 +537,7 @@ export default function Season({ data }) {
                                             handleAddToFavorites(item);
                                         }
                                     }
-                                    title="Add to Favorites"
+                                    title="Thêm vào yêu thích"
                                         className="group relative flex items-center justify-center w-14 h-14 bg-gray-900/80 backdrop-blur-sm border-2 border-gray-600/50 text-gray-400 hover:border-[#f47521]/50 hover:text-[#f47521] hover:bg-[#f47521]/10 rounded-xl transition-all duration-300 ">
                                         <FaHeart size={20}
                                             className="group-hover:scale-110 transition-transform duration-300" />
@@ -551,7 +559,7 @@ export default function Season({ data }) {
                                                     <div className="space-y-3">
                                                         <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
                                                             <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
-                                                            Genres
+                                                            Thể loại
                                                         </h4>
                                                         <div className="flex flex-wrap gap-3">
                                                             {
@@ -562,7 +570,7 @@ export default function Season({ data }) {
                                                                     }
                                                                         key={genre}
                                                                         className="group cursor-pointer bg-gray-800/60 border border-gray-700/50 hover:border-[#f47521]/50 px-3 py-2 rounded-lg text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
-                                                                        {genre} </span>
+                                                                        {viLabel(genre)} </span>
                                                                 ))
                                                             } </div>
                                                     </div>
@@ -574,7 +582,7 @@ export default function Season({ data }) {
                                                     <div className="space-y-3">
                                                         <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
                                                             <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
-                                                            Producers
+                                                            Nhà sản xuất
                                                         </h4>
                                                         <div className="flex flex-wrap gap-3">
                                                             {
@@ -602,10 +610,11 @@ export default function Season({ data }) {
                                         <img src={poster}
                                             alt={name}
                                         className="w-full h-auto rounded-lg shadow-2xl transform group-hover:scale-150 transition-all duration-500" />
-                                      <div className="absolute inset-0 w-full text-[#f47521]  bg-gray-950/80 opacity-0 hover:opacity-100 transition-all duration-500 h-full flex justify-center items-center">
+                                      {!metadataOnly && <div className="absolute inset-0 w-full text-[#f47521]  bg-gray-950/80 opacity-0 hover:opacity-100 transition-all duration-500 h-full flex justify-center items-center">
                                     <div 
                                     onClick={
                                         () => {
+                                            if (metadataOnly) return;
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
@@ -613,10 +622,11 @@ export default function Season({ data }) {
                                         }
                                     }
                                     className="hover:scale-110 cursor-pointer rounded-full p-3 text-[#f47521] border border-[#f47521]/50 hover:text-[#f47521] bg-[#f47521]/10 transition-all duration-500"><FaPlay size={25} /></div>  
-                                      </div>
+                                      </div>}
                                     </div>
                                     <h1 className="text-4xl mt-2 text-center font-black leading-tight text-[#f47521] drop-shadow-lg">
                                         {name} </h1>
+                                    {metadataOnly && <p className="text-center text-sm text-gray-300 mt-2">{data.anime.info.totalEpisodes ? data.anime.info.totalEpisodes + " tập" : "Chưa rõ số tập"} · {data.anime.info.status || "Chưa rõ trạng thái"}</p>}
 
                                 </div>
                             </div>

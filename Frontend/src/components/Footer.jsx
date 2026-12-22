@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React from 'react';
 import { FaDiscord, FaGithub, FaTwitter, FaInstagram } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
@@ -34,14 +35,14 @@ export default function Footer() {
           <div className="mb-8 md:mb-0 max-w-sm">
             <img src={logo} alt="" className="w-28 rotate-[7deg]" />
             <p className="text-sm leading-relaxed">
-              Your gateway to the endless universe of anime. Stream, discover, and join our community of passionate anime fans.
+              Cánh cửa đến thế giới anime bất tận. Khám phá và tham gia cộng đồng những người yêu thích anime.
             </p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 xl:gap-12">
             {footerLinks.map((section) => (
               <div key={section.title} className="space-y-3">
                 <h4 className="text-[#f47521] font-semibold text-sm uppercase tracking-wider">
-                  {section.title}
+                  {viLabel(section.title)}
                 </h4>
                 <ul className="space-y-2">
                   {section.links.map((link) => (
@@ -50,7 +51,7 @@ export default function Footer() {
                         onClick={() => navigate(link.path)}
                         className="text-sm hover:text-[#f47521] transition-colors duration-200"
                       >
-                        {link.name}
+                        {viLabel(link.name)}
                       </button>
                     </li>
                   ))}
@@ -79,14 +80,14 @@ export default function Footer() {
             </div>
             <div className="text-center md:text-right">
               <p className="text-sm">
-                &copy; {new Date().getFullYear()} Aniverse. All rights reserved.
+                &copy; {new Date().getFullYear()} Aniverse. Bảo lưu mọi quyền.
               </p>
               <div className="flex items-center justify-center md:justify-end space-x-4 mt-2 text-xs">
-                <a href="#" className="hover:text-[#f47521] transition-colors">Terms</a>
+                <a href="#" className="hover:text-[#f47521] transition-colors">Điều khoản</a>
                 <span className="text-gray-600">•</span>
-                <a href="#" className="hover:text-[#f47521] transition-colors">Privacy</a>
+                <a href="#" className="hover:text-[#f47521] transition-colors">Quyền riêng tư</a>
                 <span className="text-gray-600">•</span>
-                <a href="#" className="hover:text-[#f47521] transition-colors">Guidelines</a>
+                <a href="#" className="hover:text-[#f47521] transition-colors">Hướng dẫn</a>
               </div>
             </div>
           </div>

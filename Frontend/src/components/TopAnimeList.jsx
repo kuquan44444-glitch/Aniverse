@@ -11,13 +11,13 @@ export default function TopAnimeList({ top10Animes }) {
 
     const top10AnimesData = [
         {
-            name: 'Today',
+            name: "Hôm nay",
             data: top10Animes?.today || []
         }, {
-            name: 'Week',
+            name: "Tuần",
             data: top10Animes?.week || []
         }, {
-            name: 'Month',
+            name: "Tháng",
             data: top10Animes?.month || []
         },
     ];
@@ -25,7 +25,7 @@ export default function TopAnimeList({ top10Animes }) {
 
     return (
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 text-white font-['Crunchyroll_Atyp',_sans-serif]">
-            <div className='w-full flex justify-center mb-8'> <Title name="Top 10" anime={"Animes"} /> </div>
+            <div className='w-full flex justify-center mb-8'> <Title name="Top 10" anime={"Anime"} /> </div>
 
             {top10AnimesData.map((section, idx) => (
                 <motion.div key={idx}
@@ -77,13 +77,13 @@ export default function TopAnimeList({ top10Animes }) {
                                             {anime.episodes?.sub && (
                                                 <div className="flex items-center gap-1 bg-gray-800/60 px-2 py-1 rounded-md">
                                                     <MdVideoLibrary className="text-[#f47521]" size={10} />
-                                                    <span className="text-xs text-gray-300">SUB {anime.episodes.sub}</span>
+                                                    <span className="text-xs text-gray-300">Phụ đề {anime.episodes.sub}</span>
                                                 </div>
                                             )}
                                             {anime.episodes?.dub && (
                                                 <div className="flex items-center gap-1 bg-gray-800/60 px-2 py-1 rounded-md">
                                                     <MdVideoLibrary className="text-[#f47521]" size={10} />
-                                                    <span className="text-xs text-gray-300">DUB {anime.episodes.dub}</span>
+                                                    <span className="text-xs text-gray-300">Lồng tiếng {anime.episodes.dub}</span>
                                                 </div>
                                             )}
                                         </div>

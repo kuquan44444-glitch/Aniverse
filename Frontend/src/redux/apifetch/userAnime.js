@@ -18,7 +18,7 @@ export const addToFavorites = createAsyncThunk(
         }
       );
       if (!response.data.success) {
-        throw new Error(response.data.message || 'Failed to add to favorites');
+        throw new Error(response.data.message || "Không thêm được vào yêu thích");
       }
       return { ...response.data, anime };
     } catch (error) {
@@ -27,7 +27,7 @@ export const addToFavorites = createAsyncThunk(
       } else if (error.message) {
         throw new Error(error.message);
       }
-      throw new Error('Failed to add to favorites');
+      throw new Error("Không thêm được vào yêu thích");
     }
   }
 );
@@ -47,7 +47,7 @@ export const removeFromFavorites = createAsyncThunk(
       );
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Failed to remove from favorites';
+      throw error.response?.data?.message || "Không xóa được khỏi yêu thích";
     }
   }
 );
@@ -68,7 +68,7 @@ export const addToWatchlist = createAsyncThunk(
       );
       return { ...response.data, anime };
     } catch (error) {
-      throw error.response?.data?.message || 'Failed to add to watchlist';
+      throw error.response?.data?.message || "Không thêm được vào danh sách xem sau";
     }
   }
 );
@@ -88,7 +88,7 @@ export const removeFromWatchlist = createAsyncThunk(
       );
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Failed to remove from watchlist';
+      throw error.response?.data?.message || "Không xóa được khỏi xem sau";
     }
   }
 );
@@ -108,7 +108,7 @@ export const getUserAnimeLists = createAsyncThunk(
       );
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Failed to fetch anime lists';
+      throw error.response?.data?.message || "Không tải được danh sách anime";
     }
   }
 );
@@ -138,7 +138,7 @@ export const addToHistory = createAsyncThunk(
 
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Failed to add to history';
+      throw error.response?.data?.message || "Không lưu được lịch sử xem";
     }
   }
 );
@@ -160,7 +160,7 @@ export const getUserHistory = createAsyncThunk(
 
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Failed to fetch history';
+      throw error.response?.data?.message || "Không tải được lịch sử xem";
     }
   }
 );

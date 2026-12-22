@@ -15,7 +15,7 @@ export const signInUser = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Sign in failed';
+      throw error.response?.data?.message || "Đăng nhập thất bại";
     }
   }
 );
@@ -32,7 +32,7 @@ export const signupUser = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Signup failed';
+      throw error.response?.data?.message || "Đăng ký thất bại";
     }
   }
 );
@@ -47,7 +47,7 @@ export const googleAuth = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Google auth failed';
+      throw error.response?.data?.message || "Xác thực Google thất bại";
     }
   }
 );
@@ -64,7 +64,7 @@ export const deleteUser = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
-      throw error.response?.data?.message || 'Delete user failed';
+      throw error.response?.data?.message || "Không xóa được tài khoản";
     }
   }
 );
@@ -85,7 +85,7 @@ export const updateUser = createAsyncThunk(
       );
       return response.data;
     } catch (error) {
-          throw error.response?.data?.message || 'Update user failed';
+          throw error.response?.data?.message || "Không cập nhật được tài khoản";
     }
   }
 );

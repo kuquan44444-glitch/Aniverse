@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchSearchSuggestions, clearSearchSuggestions, fetchSearchResults, clearSearchResult } from '../redux/apifetch/GetanimeDataSlice';
@@ -14,6 +15,9 @@ export default function Search() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const [source, setSource] = useState('legacy');
+  const [sourceError, setSourceError] = useState(null);
+  const requestVersion = useRef(0);
   const [isSearching, setIsSearching] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
   const [filters, setFilters] = useState({
@@ -58,9 +62,14 @@ export default function Search() {
   }, [SearchSuggestionsData, isSearching]);
 
   const performSearch = useCallback((searchQuery) => {
-    const formattedQuery = searchQuery.split(' ').join('+');
-    dispatch(fetchSearchSuggestions({ q: formattedQuery }));
-  }, [dispatch]);
+    const version = requestVersion.current;
+    const formattedQuery = source === 'animapper' ? searchQuery.trim() : searchQuery.split(' ').join('+');
+    dispatch(fetchSearchSuggestions({ q: formattedQuery, source })).then(action => {
+      if (version !== requestVersion.current) return;
+      setIsSearching(false);
+      if (source === 'animapper' && (!action.payload?.success || action.meta.requestStatus === 'rejected')) setSourceError('Chưa tải được dữ liệu AniMapper. Vui lòng thử lại sau.');
+    });
+  }, [dispatch, source]);
 
   const debouncedSearch = useCallback((searchQuery) => {
     if (debounceTimeout.current) {
@@ -69,8 +78,8 @@ export default function Search() {
     setIsSearching(true);
     debounceTimeout.current = setTimeout(() => {
       performSearch(searchQuery);
-    }, 300);
-  }, [performSearch]);
+    }, source === 'animapper' ? 1000 : 300);
+  }, [performSearch, source]);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -95,6 +104,7 @@ export default function Search() {
   }, [loading, isSearching]);
 
   const handleClear = useCallback(() => {
+    requestVersion.current++; setSourceError(null); setResultsLoading(false);
     setQuery('');
     setIsSearching(false);
     dispatch(clearSearchSuggestions());
@@ -103,6 +113,7 @@ export default function Search() {
   }, [dispatch]);
 
   const handleInputChange = useCallback((e) => {
+    requestVersion.current++; setSourceError(null); setResultsLoading(false);
     setQuery(e.target.value);
     setIsSearching(true);
     dispatch(clearSearchSuggestions());
@@ -112,21 +123,37 @@ export default function Search() {
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && query.trim()) {
-      const params = Object.entries(filters)
+      const params = Object.entries(source === 'animapper' ? {} : filters)
         .filter(([, value]) => value !== undefined && value !== null && value !== '')
         .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
         .join('&');
       const fullQuery = params ? `${query.trim()}&${params}` : query.trim();
+      const version = ++requestVersion.current;
+      clearTimeout(debounceTimeout.current);
+      dispatch(clearSearchSuggestions());
       dispatch(clearSearchResult());
+      setSourceError(null);
       setShowResults(false);
       setResultsLoading(true);
-      dispatch(fetchSearchResults({ q: fullQuery })).then(() => {
+      dispatch(fetchSearchResults({ q: fullQuery, source })).then(action => {
+        if (version !== requestVersion.current) return;
         setResultsLoading(false);
+        if (source === 'animapper' && !action.payload?.success) {
+          setSourceError('Chưa tải được dữ liệu AniMapper. Vui lòng thử lại sau.');
+          return;
+        }
         setShowResults(true);
       });
     }
   };
 
+  const handleSourceChange = e => {
+    requestVersion.current++;
+    clearTimeout(debounceTimeout.current);
+    setSource(e.target.value);
+    setSourceError(null); setShowResults(false); setResultsLoading(false); setShowFilter(false);
+    dispatch(clearSearchSuggestions()); dispatch(clearSearchResult());
+  };
   const handleOpenFilter = useCallback(() => setShowFilter(true), []);
   const handleCloseFilter = useCallback(() => setShowFilter(false), []);
   const handleApplyFilter = useCallback((newFilters) => {
@@ -154,11 +181,19 @@ export default function Search() {
           {/* Search Section */}
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold text-white mb-1 tracking-tight">
-              Discover <span className="text-[#f47521]">Anime</span>
+              Khám phá <span className="text-[#f47521]">Anime</span>
             </h1>
             <p className="text-base text-gray-400 font-light">
-              Search through thousands of animes
+              Tìm kiếm hàng nghìn bộ anime
             </p>
+            <label className="mt-3 inline-flex items-center gap-2 text-sm text-gray-300">
+              Nguồn dữ liệu
+              <select value={source} onChange={handleSourceChange} className="rounded-lg px-3 py-2 bg-gray-900 text-white border border-gray-700">
+                <option value="legacy">Nguồn hiện tại</option>
+                <option value="animapper">AniMapper (thông tin anime)</option>
+              </select>
+            </label>
+            {source === "animapper" && <p className="text-sm text-gray-400 mt-2">Tìm theo tên, ưu tiên tiếng Việt. Chưa có nguồn phát đã xác minh.</p>}
           
             
           </div>
@@ -168,7 +203,7 @@ export default function Search() {
             isInputFocused && (
               <div className="max-w-2xl text-center mx-auto">
                 <div className="relative text-sm text-gray-500 font-light group">
-                <div>Press Enter For Full Search Results</div>
+                <div>Nhấn Enter để xem đầy đủ kết quả</div>
                 </div>
               </div>
             )
@@ -189,7 +224,7 @@ export default function Search() {
                   <input
                     type="text"
                     className="w-full bg-transparent text-white placeholder-gray-400 text-lg font-medium px-12 py-4 rounded-2xl border-0 outline-none focus:ring-0"
-                    placeholder="Search for anime"
+                    placeholder="Tìm kiếm anime"
                     value={query}
                     onChange={handleInputChange}
                     onKeyDown={handleKeyDown}
@@ -203,7 +238,7 @@ export default function Search() {
                       <button
                         className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-all duration-200"
                         onClick={handleClear}
-                        aria-label="Clear search"
+                        aria-label="Xóa từ khóa"
                       >
                         <FiX className="text-lg" />
                       </button>
@@ -212,9 +247,11 @@ export default function Search() {
                     <button
                       className="flex items-center gap-2 px-4 py-2 bg-[#f47521] hover:bg-[#ff6600] text-black rounded-xl font-medium transition-all duration-200 hover:shadow-lg"
                       onClick={handleOpenFilter}
+                      disabled={source === "animapper"}
+                      title={source === "animapper" ? "Bộ lọc nâng cao chưa hỗ trợ trên AniMapper" : "Bộ lọc"}
                     >
                       <FiFilter className="text-sm" />
-                      <span className="hidden sm:inline">Filters</span>
+                      <span className="hidden sm:inline">Bộ lọc</span>
                     </button>
                   </div>
                 </div>
@@ -223,6 +260,8 @@ export default function Search() {
           </div>
         </div>
       </div>
+
+      {sourceError && <p role="alert" className="text-center text-orange-300 mt-4 px-4">{sourceError}</p>}
 
       {/* Filter Modal */}
       <AnimatePresence>
@@ -352,9 +391,9 @@ export default function Search() {
             <div className="flex md:flex-row flex-col md:items-center max-md:gap-3 justify-between mb-1">
               <h2 className="text-2xl flex gap-2 items-center font-bold text-[#f47521]">
               <div className="w-1 h-6 bg-[#f47521] rounded-full"></div>
-                Search Results
+                Kết quả tìm kiếm
                 <span className="ml-1 text-lg font-normal text-gray-400">
-                  ({searchResult.length} found)
+                  ({searchResult.length} kết quả)
                 </span>
               </h2>
               
@@ -370,14 +409,14 @@ export default function Search() {
                       dispatch(clearSearchResult());
                       setShowResults(false);
                       setResultsLoading(true);
-                      dispatch(fetchSearchResults({ q: fullQuery })).then(() => {
+                      dispatch(fetchSearchResults({ q: fullQuery, source })).then(() => {
                         setResultsLoading(false);
                         setShowResults(true);
                       });
                     }
                   }}
                 >
-                  Clear All Filters
+                  Xóa tất cả bộ lọc
                 </button>
               )}
             </div>
@@ -386,7 +425,7 @@ export default function Search() {
             {Object.keys(appliedFilters).length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
-                  Active Filters
+                  Bộ lọc đang áp dụng
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(appliedFilters).map(([key, value]) => (
@@ -395,9 +434,9 @@ export default function Search() {
                       className="inline-flex items-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-all duration-200 cursor-default"
                     >
                       <span className="text-gray-300">
-                        {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:
+                        {viLabel(key)}:
                       </span>
-                      <span className="text-white font-semibold">{value}</span>
+                      <span className="text-white font-semibold">{viLabel(value)}</span>
                     </span>
                   ))}
                 </div>
@@ -416,9 +455,9 @@ export default function Search() {
       {showResults && searchResult && searchResult.length === 0 && (
         <div className="flex flex-col items-center justify-center pb-20 text-center">
           <MdOutlineSentimentDissatisfied className="text-6xl  mb-4 text-[#f47521]" />
-          <h3 className="text-xl font-semibold text-[#f47521] mb-2">No Results Found</h3>
+          <h3 className="text-xl font-semibold text-[#f47521] mb-2">Không tìm thấy kết quả</h3>
           <p className="text-gray-400 max-w-md">
-            Try adjusting your search terms or filters to find what you're looking for.
+            Hãy thử thay đổi từ khóa hoặc bộ lọc tìm kiếm.
           </p>
         </div>
       )}

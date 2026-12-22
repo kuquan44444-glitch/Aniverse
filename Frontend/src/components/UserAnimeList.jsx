@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 // components/UserAnimeList.jsx
 import React from 'react';
 import {FaStar, FaBookmark, FaPlay, FaTrashAlt} from 'react-icons/fa';
@@ -18,27 +19,26 @@ const UserAnimeCard = ({item, listType}) => {
 
     const handleRemove = async () => {
         if (! user) {
-            error("Error", "You must be logged in to perform this action.");
+            error("Bạn cần đăng nhập để thực hiện thao tác này.");
             return;
         }
 
+        const listName = listType === 'favorites' ? 'yêu thích' : 'xem sau';
         const action = listType === 'favorites' ? removeFromFavorites : removeFromWatchlist;
         const {token} = user;
         const animeId = item.id;
 
         try {
             await dispatch(action({animeId, token})).unwrap();
-            success(`${
-                item.name
-            } has been removed from your ${listType}`, `${
-                item.name
-            } has been removed from your ${listType}.`);
+            success(`Đã xóa ${item.name} khỏi mục ${listName}.`);
         } catch (err) {
-            error("Failed", err.message || `Could not remove from ${listType}.`);
+            error(err.message || `Không xóa được khỏi mục ${listName}.`);
         }
     };
 
+    const metadataOnly = /^animapper-[1-9][0-9]*$/.test(item.id);
     const handleWatchClick = () => {
+        if (metadataOnly) { navigate(`/anime/${item.id}`); return; }
         dispatch(clearEpisodeImage());
         dispatch(setEpisodeImage(item.poster));
         navigate(`/episodes/${
@@ -84,25 +84,21 @@ const UserAnimeCard = ({item, listType}) => {
                 } </Link>
                 <div className="text-xs md:text-sm text-gray-400">
                     {
-                    item.episodes ?. sub ? `Sub • ${
-                        item.episodes.sub
-                    } Eps` : 'Sub • N/A'
+                    metadataOnly ? "Thông tin danh mục" : item.episodes ?. sub ? `Phụ đề • ${item.episodes.sub} tập` : "Phụ đề • Chưa rõ"
                 } </div>
                 <div className="mt-2 flex items-center gap-2">
                     <button onClick={handleWatchClick}
                         className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#f47521] text-black text-xs md:text-sm font-bold rounded-lg hover:bg-[#e65a0a] transition-colors duration-300">
                         <FaPlay/>
-                        <span>Watch</span>
+                        <span>{metadataOnly ? "Thông tin" : "Xem"}</span>
                     </button>
                     <button onClick={handleRemove}
                         className="px-3 py-2 rounded-lg bg-gray-800 text-gray-300 hover:text-white hover:bg-red-600/20 transition-colors duration-300"
                         title={
-                            `Remove from ${listType}`
+                            `Xóa khỏi mục ${viLabel(listType)}`
                         }
                         aria-label={
-                            `Remove ${
-                                item.name
-                            } from ${listType}`
+                            `Xóa ${item.name} khỏi mục ${viLabel(listType)}`
                     }>
                         <FaTrashAlt/>
                     </button>
@@ -116,13 +112,13 @@ export default function UserAnimeList({data, isLoading, listType}) {
     const emptyState = {
         favorites: {
             icon: <FaStar className="text-4xl text-[#f57421]"/>,
-            title: "No Favorites Yet",
-            message: "Start adding anime to your favorites to see them here!"
+            title: "Chưa có phim yêu thích",
+            message: "Thêm anime vào mục yêu thích để xem tại đây!"
         },
         watchlist: {
             icon: <FaBookmark className="text-4xl text-[#f57421]"/>,
-            title: "Your Watchlist is Empty",
-            message: "Add anime to your watchlist to see them here!"
+            title: "Danh sách xem sau đang trống",
+            message: "Thêm anime vào danh sách xem sau để xem tại đây!"
         }
     };
 

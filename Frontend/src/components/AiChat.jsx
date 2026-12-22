@@ -1,3 +1,4 @@
+import { viMessage } from '../i18n/vi.js';
 
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -109,7 +110,7 @@ export default function AiChat({ isOpen, onClose }) {
     if (!message.trim()) return;
     
     if (!user) {
-      error('Please login to use AI chat');
+      error("Vui lòng đăng nhập để sử dụng trợ lý AI");
       dispatch(setShowAuthModel(true));
       onClose()
       return;
@@ -136,7 +137,7 @@ export default function AiChat({ isOpen, onClose }) {
       
     } catch (err) {
       console.error('Chat error:', err);
-      const errorMessage = typeof err === 'string' ? err : err?.message || 'Failed to send message';
+      const errorMessage = typeof err === 'string' ? err : err?.message || "Không gửi được tin nhắn";
       error(errorMessage);
     }
   };
@@ -144,13 +145,13 @@ export default function AiChat({ isOpen, onClose }) {
   const handleClearChat = () => {
     dispatch(clearChatHistory(user.token));
     dispatch(clearMessages(user.token));
-    success('Chat Deleted successfully');
+    success("Đã xóa cuộc trò chuyện");
   };
 
   const handleCopyMessage = (messageId, content) => {
     navigator.clipboard.writeText(content);
     setCopiedMessageId(messageId);
-    success('Message copied to clipboard');
+    success("Đã sao chép tin nhắn");
     setTimeout(() => setCopiedMessageId(null), 2000);
   };
 
@@ -164,7 +165,7 @@ export default function AiChat({ isOpen, onClose }) {
   };
 
   const formatTime = (timestamp) => {
-    return new Date(timestamp).toLocaleTimeString([], { 
+    return new Date(timestamp).toLocaleTimeString('vi-VN', {
       hour: '2-digit', 
       minute: '2-digit' 
     });
@@ -181,17 +182,17 @@ export default function AiChat({ isOpen, onClose }) {
     const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const yesterdayDate = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate());
     
-    const time = date.toLocaleTimeString([], { 
+    const time = date.toLocaleTimeString('vi-VN', {
       hour: '2-digit', 
       minute: '2-digit' 
     });
     
     if (messageDate.getTime() === todayDate.getTime()) {
-      return `Today ${time}`;
+      return `Hôm nay ${time}`;
     } else if (messageDate.getTime() === yesterdayDate.getTime()) {
-      return `Yesterday ${time}`;
+      return `Hôm qua ${time}`;
     } else {
-      const dateStr = date.toLocaleDateString([], { 
+      const dateStr = date.toLocaleDateString('vi-VN', {
         month: 'short', 
         day: 'numeric' 
       });
@@ -426,13 +427,13 @@ export default function AiChat({ isOpen, onClose }) {
               <div className="relative w-10 h-10 bg-[#f47521]/20 rounded-full flex items-center justify-center overflow-hidden">
                  <img 
                         src={formgirl} 
-                        alt="AI Assistant" 
+                        alt="Trợ lý AI"
                         className="absolute top-2 left-[0.10rem] w-full"
                       />
               </div>
               <div>
                 <h3 className="text-lg font-bold text-[#f47521]">Ani-Bot</h3>
-                <p className="text-xs text-gray-400">Your anime expert assistant</p>
+                <p className="text-xs text-gray-400">Trợ lý chuyên về anime</p>
               </div>
             </div>
             
@@ -440,14 +441,14 @@ export default function AiChat({ isOpen, onClose }) {
               <button
                 onClick={handleClearChat}
                 className="p-2 text-gray-400 hover:text-[#f47521] transition-colors duration-300"
-                title="Delete chat"
+                title="Xóa cuộc trò chuyện"
               >
                 <FaTrash size={14} />
               </button>
               <button
                 onClick={onClose}
                 className="p-2 text-gray-400 hover:text-red-400 transition-colors duration-300"
-                title="Close"
+                title="Đóng"
               >
                 <FaTimes size={14} />
               </button>
@@ -461,23 +462,22 @@ export default function AiChat({ isOpen, onClose }) {
                     <div className="relative overflow-hidden w-20 h-20 bg-[#f47521]/10 rounded-full flex items-center justify-center">
                       <img 
                         src={formgirl} 
-                        alt="AI Assistant" 
+                        alt="Trợ lý AI"
                         className="absolute top-4 left-1 w-full"
                       />
                     </div>
                     <div>
-                      <h4 className="text-xl font-bold text-[#f47521] mb-2">Welcome to Ani-Bot!</h4>
+                      <h4 className="text-xl font-bold text-[#f47521] mb-2">Chào mừng đến với Ani-Bot!</h4>
                       <p className="text-gray-400 max-w-md">
-                        I'm your anime expert assistant. Ask me about anime recommendations, 
-                        character analysis, plot discussions, or anything anime-related!
+                        Tôi là trợ lý chuyên về anime. Hãy hỏi tôi về gợi ý phim, phân tích nhân vật, nội dung hoặc bất cứ điều gì liên quan đến anime!
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 justify-center">
                       {[
-                        "Recommend me some action anime",
-                        "What's the best romance anime?",
-                        "Tell me about Attack on Titan",
-                        "Suggest anime similar to Naruto"
+                        "Gợi ý cho tôi vài bộ anime hành động",
+                        "Anime tình cảm nào hay nhất?",
+                        "Hãy kể cho tôi về Attack on Titan",
+                        "Gợi ý anime tương tự Naruto"
                       ].map((suggestion, index) => (
                         <button
                           key={index}
@@ -536,15 +536,15 @@ export default function AiChat({ isOpen, onClose }) {
                                   <button
                                     onClick={() => handleSkipTyping(msg.id)}
                                     className="px-2 py-1 text-xs bg-[#f47521]/20 hover:bg-[#f47521]/30 text-[#f47521] rounded transition-colors duration-200"
-                                    title="Skip typing"
+                                    title="Bỏ qua hiệu ứng đánh máy"
                                   >
-                                    Skip
+                                    Bỏ qua
                                   </button>
                                 )}
                                 <button
                                   onClick={() => handleCopyMessage(msg.id, msg.content)}
                                   className="p-[0.3rem] hover:bg-white/10 rounded transition-colors duration-200"
-                                  title="Copy message"
+                                  title="Sao chép tin nhắn"
                                 >
                                   {copiedMessageId === msg.id ? (
                                     <FaCheck className="text-green-400" size={10} />
@@ -578,7 +578,7 @@ export default function AiChat({ isOpen, onClose }) {
                         <div className="bg-gray-800/60 border border-gray-700/50 rounded-2xl p-4">
                           <div className="flex items-center gap-1">
                             <FaSpinner className="animate-spin text-[#f47521]" size={12} />
-                            <span className="text-sm text-gray-400">Ani-Bot is typing...</span>
+                            <span className="text-sm text-gray-400">Ani-Bot đang trả lời...</span>
                           </div>
                         </div>
                       </motion.div>
@@ -592,7 +592,7 @@ export default function AiChat({ isOpen, onClose }) {
           {/* Error Display */}
           {chatError && typeof chatError === 'string' && (
             <div className="px-4 py-2 bg-red-900/20 border-t border-red-500/30">
-              <p className="text-red-400 text-sm">{chatError}</p>
+              <p className="text-red-400 text-sm">{viMessage(chatError)}</p>
             </div>
           )}              {/* Input Form */}
               <form onSubmit={handleSendMessage} className="p-4 border-t border-gray-700/50">
@@ -603,7 +603,7 @@ export default function AiChat({ isOpen, onClose }) {
                       type="text"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Ask me anything about anime..."
+                      placeholder="Hỏi tôi bất cứ điều gì về anime..."
                       className="w-full px-4 py-3 bg-gray-800/60 border border-gray-700/50 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-[#f47521] focus:ring-2 focus:ring-[#f47521]/20 transition-all duration-300"
                       disabled={loading}
                     />

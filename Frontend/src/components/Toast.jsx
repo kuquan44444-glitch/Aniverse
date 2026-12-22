@@ -1,3 +1,4 @@
+import { viMessage } from '../i18n/vi.js';
 import React from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import { motion } from 'framer-motion';
@@ -42,9 +43,9 @@ const ToastMessage = ({ t, title, message, description, type }) => {
       <img src={formgirl2} alt="" className='absolute -top-9 left-[40%] w-[4.2rem]'/>
       <div className="flex-shrink-0 mt-0.5">{getIcon()}</div>
       <div className="ml-4 flex-1">
-        {title && <h4 className="font-semibold text-sm text-white">{title}</h4>}
-        <p className="text-sm text-gray-300 leading-snug">{message}</p>
-        {description && <p className="mt-1 text-xs text-gray-500">{description}</p>}
+        {title && <h4 className="font-semibold text-sm text-white">{viMessage(title)}</h4>}
+        <p className="text-sm text-gray-300 leading-snug">{viMessage(message)}</p>
+        {description && <p className="mt-1 text-xs text-gray-500">{viMessage(description)}</p>}
       </div>
       <button
         onClick={() => toast.dismiss(t.id)} // Logic to close the toast
@@ -61,28 +62,28 @@ export const showToast = {
   success: (message, options = {}) => {
     return toast.custom(
       (t) => ( 
-        <ToastMessage t={t} type="success" title={options.title || 'Success'} message={message} description={options.description} />
+        <ToastMessage t={t} type="success" title={options.title || "Thành công"} message={message} description={options.description} />
       ), { duration: 4000 }
     );
   },
   error: (message, options = {}) => {
     return toast.custom(
       (t) => (
-        <ToastMessage t={t} type="error" title={options.title || 'Error'} message={message} description={options.description} />
+        <ToastMessage t={t} type="error" title={options.title || "Lỗi"} message={message} description={options.description} />
       ), { duration: 4000 }
     );
   },
   loading: (message, options = {}) => {
     return toast.custom(
       (t) => (
-        <ToastMessage t={t} type="loading" title={options.title || 'Loading...'} message={message} description={options.description} />
+        <ToastMessage t={t} type="loading" title={options.title || "Đang tải..."} message={message} description={options.description} />
       ), { duration: Infinity }
     );
   },
   info: (message, options = {}) => {
     return toast.custom(
       (t) => (
-        <ToastMessage t={t} type="info" title={options.title || 'Info'} message={message} description={options.description} />
+        <ToastMessage t={t} type="info" title={options.title || "Thông tin"} message={message} description={options.description} />
       ), { duration: 3000 }
     );
   },

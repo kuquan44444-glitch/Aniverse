@@ -184,7 +184,7 @@ export default function Home() {
                     >
                         <EpisodeHistory
                             historyData={history}
-                            name="Your"
+                            name="Lịch sử xem của bạn"
                             scroll={true}
                         />
                     </motion.div>

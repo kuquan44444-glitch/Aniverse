@@ -29,7 +29,7 @@ export const fetchChatHistory = createAsyncThunk(
       return messages;
     } catch (error) {
       // console.error('FetchChatHistory error:', error);
-      throw new Error('Failed to fetch chat history');
+      throw new Error("Không tải được lịch sử trò chuyện");
     }
   }
 );
@@ -49,7 +49,7 @@ export const clearChatHistory = createAsyncThunk(
       return true;
     } catch (error) {
       // console.error('ClearChatHistory error:', error);
-      throw new Error('Failed to clear chat history');
+      throw new Error("Không xóa được lịch sử trò chuyện");
     }
   }
 );
@@ -73,11 +73,11 @@ export const sendChatMessage = createAsyncThunk(
       if (response.data && typeof response.data === 'object') {
         return response.data;
       } else {
-        throw new Error('Invalid response format from server');
+        throw new Error("Dữ liệu máy chủ không hợp lệ");
       }
     } catch (error) {
       // console.error('SendChatMessage error:', error);
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to send message';
+      const errorMessage = error.response?.data?.message || error.message || "Không gửi được tin nhắn";
       throw new Error(errorMessage);
     }
   }

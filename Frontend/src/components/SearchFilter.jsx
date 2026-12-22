@@ -1,3 +1,4 @@
+import { viLabel } from '../i18n/vi.js';
 import React, { useState, useEffect } from 'react';
 import { useSelector } from "react-redux";
 
@@ -26,10 +27,13 @@ const RATED = ['g', 'pg', 'pg-13', 'r', 'r+', 'rx'];
 const SCORES = ['good', 'very-good', 'bad'];
 
 function toOptions(arr, capitalize = false, transform = null) {
-  return arr.map(v => ({
-    value: v,
-    label: transform ? transform(v) : (capitalize ? v.charAt(0).toUpperCase() + v.slice(1) : v.toUpperCase ? v.toUpperCase() : v)
-  }));
+  return arr.map(v => {
+    const translated = viLabel(v);
+    return {
+      value: v,
+      label: translated !== v ? translated : (transform ? transform(v) : (capitalize ? v.charAt(0).toUpperCase() + v.slice(1) : v.toUpperCase ? v.toUpperCase() : v))
+    };
+  });
 }
 
 
@@ -62,122 +66,122 @@ export default function SearchFilter({ open, onClose, onApply, filters }) {
        <div className="absolute left-1/2 -top-[4.5rem] transform -translate-x-1/2 z-20">
                 <img 
                   src={formgirl} 
-                  alt="Anime Girl" 
+                  alt="Nhân vật anime"
                   className="w-28 h-28 object-contain drop-shadow-2xl"
                 />
               </div>
         <button
           className="absolute top-4 right-4 text-[#f47521] text-2xl sm:text-3xl hover:text-[#f47521]/80 focus:outline-none"
           onClick={onClose}
-          aria-label="Close"
+          aria-label="Đóng"
         >
           &times;
         </button>
-        <h2 className="text-xl sm:text-3xl font-bold mb-4 sm:mb-6 text-center text-[#f47521] tracking-tight">Filter Search</h2>
+        <h2 className="text-xl sm:text-3xl font-bold mb-4 sm:mb-6 text-center text-[#f47521] tracking-tight">Bộ lọc tìm kiếm</h2>
         <div className="grid grid-cols-2 gap-6">
           {/* Genres */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Genres</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Thể loại</label>
             <Dropdown
-              options={[{ value: '', label: 'Any' }, ...toOptions(GENRES, true)]}
+              options={[{ value: '', label: "Tất cả" }, ...toOptions(GENRES, true)]}
               value={localFilters.genres}
               onChange={v => handleChange('genres', v)}
-              placeholder="Any Genre"
+              placeholder="Mọi thể loại"
             />
           </div>
           {/* Type */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Type</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Loại phim</label>
             <Dropdown
-              options={[{ value: '', label: 'Any' }, ...toOptions(TYPES, false, v => v.toUpperCase())]}
+              options={[{ value: '', label: "Tất cả" }, ...toOptions(TYPES, false, v => v.toUpperCase())]}
               value={localFilters.type}
               onChange={v => handleChange('type', v)}
-              placeholder="Any Type"
+              placeholder="Mọi loại phim"
             />
           </div>
           {/* Sort */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Sort By</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Sắp xếp theo</label>
             <Dropdown
-              options={[{ value: '', label: 'Default' }, ...toOptions(SORTS, true)]}
+              options={[{ value: '', label: "Mặc định" }, ...toOptions(SORTS, true)]}
               value={localFilters.sort}
               onChange={v => handleChange('sort', v)}
-              placeholder="Default"
+              placeholder="Mặc định"
             />
           </div>
           {/* Season */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Season</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Mùa</label>
             <Dropdown
-              options={[{ value: '', label: 'Any' }, ...toOptions(SEASONS, true)]}
+              options={[{ value: '', label: "Tất cả" }, ...toOptions(SEASONS, true)]}
               value={localFilters.season}
               onChange={v => handleChange('season', v)}
-              placeholder="Any Season"
+              placeholder="Mọi mùa"
             />
           </div>
           {/* Language */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Language</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Ngôn ngữ</label>
             <Dropdown
-              options={[{ value: '', label: 'Any' }, ...toOptions(LANGUAGES, false, v => v.toUpperCase())]}
+              options={[{ value: '', label: "Tất cả" }, ...toOptions(LANGUAGES, false, v => v.toUpperCase())]}
               value={localFilters.language}
               onChange={v => handleChange('language', v)}
-              placeholder="Any Language"
+              placeholder="Mọi ngôn ngữ"
             />
           </div>
           {/* Status */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Status</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Trạng thái</label>
             <Dropdown
-              options={[{ value: '', label: 'Any' }, ...toOptions(STATUSES, false, v => v.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))]}
+              options={[{ value: '', label: "Tất cả" }, ...toOptions(STATUSES, false, v => v.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))]}
               value={localFilters.status}
               onChange={v => handleChange('status', v)}
-              placeholder="Any Status"
+              placeholder="Mọi trạng thái"
             />
           </div>
           {/* Rated */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Rated</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Phân loại độ tuổi</label>
             <Dropdown
-              options={[{ value: '', label: 'Any' }, ...toOptions(RATED, false, v => v.toUpperCase())]}
+              options={[{ value: '', label: "Tất cả" }, ...toOptions(RATED, false, v => v.toUpperCase())]}
               value={localFilters.rated}
               onChange={v => handleChange('rated', v)}
-              placeholder="Any Rating"
+              placeholder="Mọi phân loại độ tuổi"
             />
           </div>
 
            <div>
-          <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Score</label>
+          <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Điểm đánh giá</label>
 
             <Dropdown
-              options={[{ value: '', label: 'Any' }, ...toOptions(SCORES, true)]}
+              options={[{ value: '', label: "Tất cả" }, ...toOptions(SCORES, true)]}
               value={localFilters.score}
               onChange={v => handleChange('score', v)}
-              placeholder="Any Score"
+              placeholder="Mọi điểm đánh giá"
             />
           </div>
           {/* Start Date */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Start Date</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Ngày bắt đầu</label>
             <input
               type="text"
               name="start_date"
               value={localFilters.start_date || ''}
               onChange={e => handleChange('start_date', e.target.value)}
               className="w-full bg-slate-900 border border-gray-700 rounded-lg text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2 text-[#F1EFEC] focus:border-[#f47521] focus:outline-none"
-              placeholder="YYYY-MM-DD (e.g., 2024-0-0)"
+              placeholder="Năm-tháng-ngày (VD: 2024-01-01)"
             />
           </div>
           {/* End Date */}
           <div>
-            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">End Date</label>
+            <label className="block text-xs sm:text-sm mb-1 font-semibold text-[#f47521]">Ngày kết thúc</label>
             <input
               type="text"
               name="end_date"
               value={localFilters.end_date || ''}
               onChange={e => handleChange('end_date', e.target.value)}
               className="w-full bg-slate-900 border border-gray-700 rounded-lg text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2 text-[#F1EFEC] focus:border-[#f47521] focus:outline-none"
-              placeholder="YYYY-MM-DD (e.g., 2024-0-0)"
+              placeholder="Năm-tháng-ngày (VD: 2024-01-01)"
             />
           </div>
           {/* Score */}
@@ -194,7 +198,7 @@ export default function SearchFilter({ open, onClose, onApply, filters }) {
             className="px-3 py-2 rounded-lg bg-[#f47521] text-base text-black hover:bg-[#d65d13] transition-colors font-semibold shadow-lg"
             onClick={handleApply}
           >
-            Apply Filters
+            Áp dụng
           </button>
         </div>
       </div>
