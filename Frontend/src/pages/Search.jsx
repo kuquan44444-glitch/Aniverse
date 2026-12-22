@@ -15,7 +15,7 @@ export default function Search() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const [source, setSource] = useState('legacy');
+  const [source, setSource] = useState('tenrai');
   const [sourceError, setSourceError] = useState(null);
   const requestVersion = useRef(0);
   const [isSearching, setIsSearching] = useState(false);
@@ -63,11 +63,11 @@ export default function Search() {
 
   const performSearch = useCallback((searchQuery) => {
     const version = requestVersion.current;
-    const formattedQuery = source === 'animapper' ? searchQuery.trim() : searchQuery.split(' ').join('+');
+    const formattedQuery = searchQuery.trim();
     dispatch(fetchSearchSuggestions({ q: formattedQuery, source })).then(action => {
       if (version !== requestVersion.current) return;
       setIsSearching(false);
-      if (source === 'animapper' && (!action.payload?.success || action.meta.requestStatus === 'rejected')) setSourceError('Chưa tải được dữ liệu AniMapper. Vui lòng thử lại sau.');
+      if (!action.payload?.success || action.meta.requestStatus === 'rejected') setSourceError('Chưa tải được dữ liệu nguồn. Vui lòng thử lại sau.');
     });
   }, [dispatch, source]);
 
@@ -78,7 +78,7 @@ export default function Search() {
     setIsSearching(true);
     debounceTimeout.current = setTimeout(() => {
       performSearch(searchQuery);
-    }, source === 'animapper' ? 1000 : 300);
+    }, 1000);
   }, [performSearch, source]);
 
   useEffect(() => {
@@ -123,11 +123,7 @@ export default function Search() {
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && query.trim()) {
-      const params = Object.entries(source === 'animapper' ? {} : filters)
-        .filter(([, value]) => value !== undefined && value !== null && value !== '')
-        .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-        .join('&');
-      const fullQuery = params ? `${query.trim()}&${params}` : query.trim();
+      const fullQuery = query.trim();
       const version = ++requestVersion.current;
       clearTimeout(debounceTimeout.current);
       dispatch(clearSearchSuggestions());
@@ -135,11 +131,11 @@ export default function Search() {
       setSourceError(null);
       setShowResults(false);
       setResultsLoading(true);
-      dispatch(fetchSearchResults({ q: fullQuery, source })).then(action => {
+      dispatch(fetchSearchResults({ q: fullQuery, source, filters: source === 'tenrai' ? filters : {} })).then(action => {
         if (version !== requestVersion.current) return;
         setResultsLoading(false);
-        if (source === 'animapper' && !action.payload?.success) {
-          setSourceError('Chưa tải được dữ liệu AniMapper. Vui lòng thử lại sau.');
+        if (!action.payload?.success) {
+          setSourceError('Chưa tải được dữ liệu nguồn. Vui lòng thử lại sau.');
           return;
         }
         setShowResults(true);
@@ -189,10 +185,11 @@ export default function Search() {
             <label className="mt-3 inline-flex items-center gap-2 text-sm text-gray-300">
               Nguồn dữ liệu
               <select value={source} onChange={handleSourceChange} className="rounded-lg px-3 py-2 bg-gray-900 text-white border border-gray-700">
-                <option value="legacy">Nguồn hiện tại</option>
-                <option value="animapper">AniMapper (thông tin anime)</option>
+                <option value="tenrai">Tenrai</option>
+                <option value="animapper" disabled>AniMapper (đang gián đoạn)</option>
               </select>
             </label>
+            {source === "tenrai" && <p className="text-sm text-gray-400 mt-2">Danh mục anime và liên kết xem chính thức; không phải mọi phim đều có ở Việt Nam.</p>}
             {source === "animapper" && <p className="text-sm text-gray-400 mt-2">Tìm theo tên, ưu tiên tiếng Việt. Chưa có nguồn phát đã xác minh.</p>}
           
             
@@ -409,8 +406,11 @@ export default function Search() {
                       dispatch(clearSearchResult());
                       setShowResults(false);
                       setResultsLoading(true);
-                      dispatch(fetchSearchResults({ q: fullQuery, source })).then(() => {
+                      const version = ++requestVersion.current;
+                      dispatch(fetchSearchResults({ q: fullQuery, source })).then(action => {
+                        if (version !== requestVersion.current) return;
                         setResultsLoading(false);
+                        if (!action.payload?.success) { setSourceError("Chưa tải được dữ liệu nguồn."); return; }
                         setShowResults(true);
                       });
                     }

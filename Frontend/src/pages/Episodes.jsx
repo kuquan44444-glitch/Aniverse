@@ -19,8 +19,8 @@ import {selectUser} from '../redux/apifetch/AuthSlicer';
 
 export default function Episodes() {
   const { id } = useParams();
-  if (/^animapper-[1-9][0-9]*$/.test(id || "")) {
-    return <div className="min-h-screen bg-black text-white flex flex-col gap-4 items-center justify-center text-center p-5"><p>Anime này hiện chỉ có thông tin danh mục, chưa có nguồn phát đã xác minh.</p><a href={`/anime/${id}`} className="text-[#f47521]">Quay lại thông tin anime</a></div>;
+  if (id) {
+    return <div className="min-h-screen bg-black text-white flex flex-col gap-4 items-center justify-center text-center p-5"><p>Nguồn phát cũ không còn khả dụng. Vui lòng mở thông tin anime để xem dịch vụ chính thức.</p><a href={`/anime/${id}`} className="text-[#f47521]">Quay lại thông tin anime</a></div>;
   }
   return <LegacyEpisodes />;
 }

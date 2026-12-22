@@ -45,8 +45,8 @@ export default function Auth({ onClose, showGreeting, setShowGreeting }) {
         dispatch(setError("Tên người dùng phải có ít nhất 3 ký tự"));
         return;
       }
-      if (formData.password.length < 6) {
-        dispatch(setError("Mật khẩu phải có ít nhất 6 ký tự"));
+      if (formData.password.length < 8) {
+        dispatch(setError("Mật khẩu phải có ít nhất 8 ký tự"));
         return;
       }
     }

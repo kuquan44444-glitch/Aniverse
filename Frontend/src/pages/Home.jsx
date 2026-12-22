@@ -18,9 +18,9 @@ export default function Home() {
     const dispatch = useDispatch();
     const user = useSelector(selectUser);
     const top10Animes = AnimeData?.data?.data?.top10Animes;
-    const poster1Data = AnimeData?.data?.data?.spotlightAnimes[6];
-    const poster2Data = AnimeData?.data?.data?.spotlightAnimes[1];
-    const poster3Data = AnimeData?.data?.data?.spotlightAnimes[2];
+    const poster1Data = AnimeData?.data?.data?.spotlightAnimes?.[6];
+    const poster2Data = AnimeData?.data?.data?.spotlightAnimes?.[1];
+    const poster3Data = AnimeData?.data?.data?.spotlightAnimes?.[2];
 
     const sections = [
         {
@@ -31,7 +31,7 @@ export default function Home() {
         {
             id: "latests",
             data: AnimeData?.data?.data?.latestEpisodeAnimes,
-            name: "Latest Episode"
+            name: "Recently Added"
         },
         {
             id: "upcomings",
@@ -70,7 +70,7 @@ export default function Home() {
         {
             id: "latests",
             data: AnimeData?.data?.data?.latestEpisodeAnimes,
-            name: "Latest Episode"
+            name: "Recently Added"
         }, {
             id: "upcomings",
             data: AnimeData?.data?.data?.topUpcomingAnimes,

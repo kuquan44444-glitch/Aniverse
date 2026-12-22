@@ -11,14 +11,14 @@ export default function TopAnimeList({ top10Animes }) {
 
     const top10AnimesData = [
         {
-            name: "Hôm nay",
-            data: top10Animes?.today || []
+            name: "Đánh giá cao",
+            data: top10Animes?.ranked || []
         }, {
-            name: "Tuần",
-            data: top10Animes?.week || []
+            name: "Phổ biến",
+            data: top10Animes?.popular || []
         }, {
-            name: "Tháng",
-            data: top10Animes?.month || []
+            name: "Yêu thích",
+            data: top10Animes?.favorite || []
         },
     ];
 

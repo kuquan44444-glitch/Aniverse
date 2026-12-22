@@ -82,10 +82,10 @@ export const fetchEpisodesStreamLink = createAsyncThunk(
 
 export const fetchSearchSuggestions = createAsyncThunk(
   'AnimeData/fetchSearchSuggestions',
-  async ({ q, source }) => {
+  async ({ q, source, filters = {} }) => {
     const response = source === 'animapper'
       ? await axios.get(`${backendUrl}/api/anime/animapper/suggest`, { params: { q } })
-      : await axios.get(`${backendUrl}/api/anime/search-suggestions/q=${q}`);
+      : await axios.get(`${backendUrl}/api/anime/tenrai/suggest`, { params: { q } });
     return response.data;
   }
 );
@@ -93,10 +93,10 @@ export const fetchSearchSuggestions = createAsyncThunk(
 
 export const fetchSearchResults = createAsyncThunk(
   'AnimeData/fetchSearchResults',
-  async ({ q, source }) => {
+  async ({ q, source, filters = {} }) => {
     const response = source === 'animapper'
       ? await axios.get(`${backendUrl}/api/anime/animapper/search`, { params: { q } })
-      : await axios.get(`${backendUrl}/api/anime/search-result/q=${q}`);
+      : await axios.get(`${backendUrl}/api/anime/tenrai/search`, { params: { ...filters, q } });
     return response.data;
   }
 );

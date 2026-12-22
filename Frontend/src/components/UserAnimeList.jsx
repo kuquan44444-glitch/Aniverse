@@ -36,7 +36,7 @@ const UserAnimeCard = ({item, listType}) => {
         }
     };
 
-    const metadataOnly = /^animapper-[1-9][0-9]*$/.test(item.id);
+    const metadataOnly = /^(?:animapper|tenrai)-[1-9][0-9]*$/.test(item.id);
     const handleWatchClick = () => {
         if (metadataOnly) { navigate(`/anime/${item.id}`); return; }
         dispatch(clearEpisodeImage());

@@ -48,8 +48,6 @@ export default function Navbar() {
   const categoryItems = [
     "Most-Favorite",
     "Most-Popular",
-    "Subbed-Anime",
-    "Dubbed-Anime",
     "Recently-Updated",
     "Recently-Added",
     "Top-Upcoming",

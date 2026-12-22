@@ -7,8 +7,6 @@ import formgirl from '../assets/formgirl.png'
 
 const TYPES = [ "Most-Favorite",
   "Most-Popular",
-  "Subbed-Anime",
-  "Dubbed-Anime",
   "Recently-Updated",
   "Recently-Added",
   "Top-Upcoming",
@@ -21,9 +19,9 @@ const TYPES = [ "Most-Favorite",
   "Completed",];
 const SORTS = ['recently-added','score', 'popularity', 'date', 'title'];
 const SEASONS = ['spring', 'summer', 'fall', 'winter'];
-const LANGUAGES = ['sub', 'dub'];
+const LANGUAGES = [];
 const STATUSES = ['finished-airing', 'currently-airing', 'not-yet-aired'];
-const RATED = ['g', 'pg', 'pg-13', 'r', 'r+', 'rx'];
+const RATED = ['g', 'pg', 'pg-13', 'r'];
 const SCORES = ['good', 'very-good', 'bad'];
 
 function toOptions(arr, capitalize = false, transform = null) {

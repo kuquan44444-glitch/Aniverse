@@ -1,0 +1,9 @@
+# AnimeVN trên Cloudflare Pages
+- Nguồn danh mục: Tenrai v1 (https://api.tenrai.org/documentation). Kiểm tra ngày 22/12/2026: search, top và detail đều trả 200 JSON.
+- Chuyển trang chủ, danh mục, tìm kiếm, thể loại và thông tin anime sang Tenrai; ID `tenrai-<MAL ID>`. Hiển thị dữ liệu và liên kết chính thức, không có URL video trực tiếp. Hiện nguồn phát cũ đã ngừng, proxy URL tùy ý được đóng trên Pages. Liên kết xem chính thức phụ thuộc khu vực và quyền truy cập; không giả định phụ đề hoặc tập có sẵn khi API không cung cấp.
+- Giữ giao diện Việt hóa. Nội dung riêng (tiêu đề, mô tả) có thể là tiếng Anh/Nhật tùy dữ liệu Tenrai.
+- D1: dự án mới `animevn`, binding `DB` tới cơ sở dữ liệu `animevn-d1`. Áp dụng `Backend/migrations/0001_d1_account.sql`. Giữ secret `AUTH_SECRET` đã tạo ổn định. Không chép/xóa dữ liệu MongoDB cũ vì chưa có kết nối xuất dữ liệu.
+- AI: thêm secret `OPENROUTER_API_KEY` tại Settings → Variables and Secrets trong môi trường Production. Mô hình `openrouter/free` tự chọn mô hình miễn phí phù hợp. Không chuyển sang model trả phí. Không ghi API key vào source hoặc Vite. AI chỉ dành cho tài khoản đăng nhập, có giới hạn request. Kiểm thử mô phỏng; gọi AI thật cần API key.
+- Google OAuth chưa cấu hình.
+- Build: `cd Frontend && npm ci && VITE_BACKEND_URL=https://animevn.pages.dev npm run build`. Worker: từ root chạy `Frontend/node_modules/.bin/esbuild deploy/pages-worker.js --bundle --format=esm --platform=browser --outfile=Frontend/dist/_worker.js`. Dùng `deploy/pages-routes.json` làm `_routes.json`, `deploy/pages-headers` làm `_headers`. Các API tài khoản do D1 xử lý, không khởi động Express/Mongo trên Pages.
+- Kiểm thử: `node --test Backend/test/*.test.js`. Browser fixture: `node Frontend/test/tenrai-browser.mjs` với Vite preview và Playwright đã cài. Browser fixture không xem nội dung video từ bên thứ ba.

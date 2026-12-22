@@ -196,7 +196,7 @@ export default function Homeview({AnimeData, loading}) {
   if (slides.length === 0) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center">
-        <p className="text-lg text-gray-400"></p>
+        <p className="text-lg text-gray-400">Chưa tải được danh mục anime. Vui lòng thử lại.</p>
       </div>
     );
   }
@@ -253,14 +253,14 @@ export default function Homeview({AnimeData, loading}) {
             <div className="flex flex-row items-center gap-2 mb-8 sm:mb-10 animate-buttons-fade-in">
               <button 
                 onClick={() => {
-                  navigate(`/episodes/${currentSlide.id}/${currentSlide.name}`);
+                  navigate(currentSlide.metadataOnly ? `/anime/${currentSlide.id}` : `/episodes/${currentSlide.id}/${currentSlide.name}`);
                   dispatch(clearEpisodeImage());
                   dispatch(setEpisodeImage(currentSlide.poster));
                 }}
                 className="group flex items-center gap-2 bg-[#f47521] text-black font-bold px-3 py-2 rounded-lg transition-all duration-500 text-sm hover:bg-[#ff6600]"
               >
                 <FaPlay size={12} />
-                <span>Xem ngay</span>
+                <span>{currentSlide.metadataOnly ? "Xem thông tin" : "Xem ngay"}</span>
               </button>
 
               <button 
