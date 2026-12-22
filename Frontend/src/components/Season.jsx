@@ -1,13 +1,12 @@
 import { viLabel } from '../i18n/vi.js';
-import React, { useState } from "react";
+import { useState } from "react";
 import {
     FaPlay,
     FaStar,
-    FaCalendar,
     FaClock,
     FaHeart
 } from "react-icons/fa";
-import { RiBookmarkLine, RiAddFill, RiStarFill } from "react-icons/ri";
+import { RiBookmarkLine } from "react-icons/ri";
 import { MdHd, MdSubtitles } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import { setEpisodeImage, clearEpisodeImage } from '../redux/apifetch/GetanimeDataSlice';
@@ -18,11 +17,11 @@ import { addToFavorites, addToWatchlist } from '../redux/apifetch/userAnime';
 import { useToast } from './Toast';
 
 
-export default function Season({ data, hasEmbeddedEpisodes=false }) {
+export default function Season({ data, hasEmbeddedEpisodes=false, official=null }) {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const user = useSelector(selectUser);
-    const { success, error, dismiss } = useToast();
+    const { success, error } = useToast();
 
 
     const handleAddToFavorites = async (item) => {
@@ -96,13 +95,18 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
 
     const {
         poster,
-        name,
+        name: metadataName,
         stats,
         description,
         id,
         anilistId,
         malId
     } = data.anime.info;
+    const name = official?.series.title || metadataName;
+    const episodeSummary = official ? `${official.episodes.length}/${official.total} tập có nguồn chính thức` :
+        (data.anime.info.totalEpisodes ? data.anime.info.totalEpisodes + " tập" : "Chưa rõ số tập");
+    const subtitleCount = official ? (official.series.language === "Việt sub" ? official.episodes.length : 0) : (stats?.episodes?.sub || "Chưa rõ");
+    const dubCount = official ? (official.series.language.includes("lồng tiếng") ? official.episodes.length : 0) : (stats?.episodes?.dub || "Chưa rõ");
     const { studios, genres, producers } = data.anime.moreInfo;
     const metadataOnly = data.metadataOnly === true;
     const item = {
@@ -153,7 +157,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                             <h1 className="text-xl font-black leading-tight text-[#f47521] drop-shadow-lg text-center">
                                 {name}
                             </h1>
-                            {metadataOnly && <p className="text-sm text-gray-300">{data.anime.info.totalEpisodes ? data.anime.info.totalEpisodes + " tập" : "Chưa rõ số tập"} · {data.anime.info.status || "Chưa rõ trạng thái"}</p>}
+                            {metadataOnly && <p className="text-sm text-gray-300">{episodeSummary} · {data.anime.info.status || "Chưa rõ trạng thái"}{official?.status === "error" && <span> · Chưa cập nhật được danh sách. <button type="button" className="text-[#f47521]" onClick={official.retry}>Thử lại danh sách</button></span>}</p>}
                         </div>
 
                         {/* Mobile Content Section */}
@@ -230,10 +234,10 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                             <MdSubtitles className="text-[#f47521]"
                                                 size={20} />
                                         </div>
-                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập phụ đề</p>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">{official ? "Tập phụ đề chính thức" : "Tập phụ đề"}</p>
                                         <p className="text-lg font-bold text-white">
                                             {
-                                                stats?.episodes?.sub || "Chưa rõ"
+                                                subtitleCount
                                             }</p>
                                     </div>
                                     <div className="text-center space-y-1">
@@ -241,10 +245,10 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                             <MdHd className="text-[#f47521]"
                                                 size={20} />
                                         </div>
-                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập lồng tiếng</p>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">{official ? "Tập lồng tiếng chính thức" : "Tập lồng tiếng"}</p>
                                         <p className="text-lg font-bold text-white">
                                             {
-                                                stats?.episodes?.dub || "Chưa rõ"
+                                                dubCount
                                             }</p>
                                     </div>
                                     <div className="text-center space-y-1">
@@ -453,10 +457,10 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                                 <MdSubtitles className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập phụ đề</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">{official ? "Tập phụ đề chính thức" : "Tập phụ đề"}</p>
                                             <p className="text-lg font-bold text-white">
                                                 {
-                                                    stats?.episodes?.sub || "Chưa rõ"
+                                                    subtitleCount
                                                 }</p>
                                         </div>
                                         <div className="text-center space-y-2">
@@ -464,10 +468,10 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                             <MdSubtitles className="text-[#f47521]"
                                                     size={20} />
                                             </div>
-                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Tập lồng tiếng</p>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">{official ? "Tập lồng tiếng chính thức" : "Tập lồng tiếng"}</p>
                                             <p className="text-lg font-bold text-white">
                                                 {
-                                                    stats?.episodes?.dub || "Chưa rõ"
+                                                    dubCount
                                                 }</p>
                                         </div>
                                         <div className="text-center space-y-2">
@@ -626,7 +630,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                     </div>
                                     <h1 className="text-4xl mt-2 text-center font-black leading-tight text-[#f47521] drop-shadow-lg">
                                         {name} </h1>
-                                    {metadataOnly && <p className="text-center text-sm text-gray-300 mt-2">{data.anime.info.totalEpisodes ? data.anime.info.totalEpisodes + " tập" : "Chưa rõ số tập"} · {data.anime.info.status || "Chưa rõ trạng thái"}</p>}
+                                    {metadataOnly && <p className="text-center text-sm text-gray-300 mt-2">{episodeSummary} · {data.anime.info.status || "Chưa rõ trạng thái"}{official?.status === "error" && <span> · Chưa cập nhật được danh sách. <button type="button" className="text-[#f47521]" onClick={official.retry}>Thử lại danh sách</button></span>}</p>}
 
                                 </div>
                             </div>
