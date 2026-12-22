@@ -105,7 +105,6 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
     } = data.anime.info;
     const { studios, genres, producers } = data.anime.moreInfo;
     const metadataOnly = data.metadataOnly === true;
-    const hasOfficial = data.source === "tenrai" && data.officialWatchLinks?.length > 0;
     const item = {
         id: id || malId || anilistId,
         name,
@@ -139,7 +138,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                     <div 
                                     onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
@@ -279,18 +278,18 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                             <div className="flex flex-wrap items-center gap-3">
                                 <button onClick={
                                     () => {
-                                        if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                        if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                             }/${name}`)
                                         dispatch(clearEpisodeImage());
                                         dispatch(setEpisodeImage(poster));
                                     }
                                 }
-                                    disabled={metadataOnly && !hasOfficial && !hasEmbeddedEpisodes}
+                                    disabled={metadataOnly && !hasEmbeddedEpisodes}
                                     className="group relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-3 py-4 rounded-xl transition-all duration-300">
                                     <div className="relative flex items-center gap-1">
                                         <FaPlay size={15} />
-                                        <span className="text-sm font-bold">{hasEmbeddedEpisodes ? "XEM PHIM" : metadataOnly ? (hasOfficial ? "XEM CHÍNH THỨC" : "CHƯA CÓ NGUỒN PHÁT") : "XEM PHIM"}</span>
+                                        <span className="text-sm font-bold">{metadataOnly && !hasEmbeddedEpisodes ? "CHƯA CÓ NGUỒN PHÁT" : "XEM PHIM"}</span>
                                     </div>
                                 </button>
 
@@ -325,27 +324,27 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
 
                             {/* Tags Card */}
                             {
-                                (genres?.length || producers?.length) && (
-                                    <div className="bg-gray-900/10 mt-4 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-6 space-y-6">
+                                Boolean(genres?.length || producers?.length) && (
+                                    <div data-detail-tags className="bg-gray-900/10 mt-4 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-3 sm:p-4 space-y-3">
                                       
 
                                         {
                                             genres?.length > 0 && (
-                                                <div className="space-y-3">
-                                                    <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
-                                                        <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
+                                                <div className="space-y-1.5">
+                                                    <h4 className="text-sm font-semibold text-[#f47521] flex items-center gap-1.5">
+                                                        <div className="w-1.5 h-1.5 bg-[#f47521] rounded-full"></div>
                                                         Thể loại
                                                     </h4>
-                                                    <div className="flex flex-wrap gap-3">
+                                                    <div className="flex flex-wrap gap-1.5">
                                                         {
                                                             genres.map((genre) => (
-                                                                <span onClick={
+                                                                <button type="button" onClick={
                                                                     () => navigate(`/genre/${genre.replace(/\s+/g, '-')
                                                                         }`)
                                                                 }
                                                                     key={genre}
-                                                                    className="group cursor-pointer bg-gray-800/60  border border-gray-700/50 hover:border-[#f47521]/50 px-3 py-2 rounded-lg text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
-                                                                    {viLabel(genre)} </span>
+                                                                    className="group cursor-pointer bg-gray-800/60  border border-gray-700/50 hover:border-[#f47521]/50 px-2.5 py-1 min-h-8 max-w-full break-words rounded-md text-xs sm:text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
+                                                                    {viLabel(genre)} </button>
                                                             ))
                                                         } </div>
                                                 </div>
@@ -354,21 +353,21 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
 
                                         {
                                             producers?.length > 0 && (
-                                                <div className="space-y-3">
-                                                    <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
-                                                        <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
+                                                <div className="space-y-1.5">
+                                                    <h4 className="text-sm font-semibold text-[#f47521] flex items-center gap-1.5">
+                                                        <div className="w-1.5 h-1.5 bg-[#f47521] rounded-full"></div>
                                                         Nhà sản xuất
                                                     </h4>
-                                                    <div className="flex flex-wrap gap-3">
+                                                    <div className="flex flex-wrap gap-1.5">
                                                         {
                                                             producers.map((producer) => (
-                                                                <span onClick={
+                                                                <button type="button" onClick={
                                                                     () => navigate(`/producer/${producer.replace(/\s+/g, '-')
                                                                         }`)
                                                                 }
                                                                     key={producer}
-                                                                    className="group cursor-pointer bg-gray-800/60  border border-gray-700/50 hover:border-[#f47521]/50 px-3 py-2 rounded-lg text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
-                                                                    {producer} </span>
+                                                                    className="group cursor-pointer bg-gray-800/60  border border-gray-700/50 hover:border-[#f47521]/50 px-2.5 py-1 min-h-8 max-w-full break-words rounded-md text-xs sm:text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
+                                                                    {producer} </button>
                                                             ))
                                                         } </div>
                                                 </div>
@@ -502,18 +501,18 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                 <div className="flex flex-wrap items-center gap-4 mb-5">
                                     <button onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
                                             dispatch(setEpisodeImage(poster));
                                         }
                                     }
-                                        disabled={metadataOnly && !hasOfficial && !hasEmbeddedEpisodes}
+                                        disabled={metadataOnly && !hasEmbeddedEpisodes}
                                         className="group relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-8 py-4 rounded-xl transition-all duration-300   transform">
                                         <div className="relative flex items-center gap-3">
                                             <FaPlay size={18} />
-                                            <span className="text-base font-bold">{hasEmbeddedEpisodes ? "XEM PHIM" : metadataOnly ? (hasOfficial ? "XEM CHÍNH THỨC" : "CHƯA CÓ NGUỒN PHÁT") : "XEM PHIM"}</span>
+                                            <span className="text-base font-bold">{metadataOnly && !hasEmbeddedEpisodes ? "CHƯA CÓ NGUỒN PHÁT" : "XEM PHIM"}</span>
                                         </div>
                                     </button>
 
@@ -548,8 +547,8 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
 
                                 {/* Tags Card */}
                                 {
-                                    (genres?.length || producers?.length) && (
-                                        <div className="bg-gray-900/10 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-6 space-y-6">
+                                    Boolean(genres?.length || producers?.length) && (
+                                        <div data-detail-tags className="bg-gray-900/10 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-3 sm:p-4 space-y-3">
                                             {/* <h3 className="text-xl font-bold text-white flex items-center gap-3">
                                                 <div className="w-1 h-6 bg-[#f47521] rounded-full"></div>
                                                 Categories
@@ -557,21 +556,21 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
 
                                             {
                                                 genres?.length > 0 && (
-                                                    <div className="space-y-3">
-                                                        <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
-                                                            <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
+                                                    <div className="space-y-1.5">
+                                                        <h4 className="text-sm font-semibold text-[#f47521] flex items-center gap-1.5">
+                                                            <div className="w-1.5 h-1.5 bg-[#f47521] rounded-full"></div>
                                                             Thể loại
                                                         </h4>
-                                                        <div className="flex flex-wrap gap-3">
+                                                        <div className="flex flex-wrap gap-1.5">
                                                             {
                                                                 genres.map((genre) => (
-                                                                    <span onClick={
+                                                                    <button type="button" onClick={
                                                                         () => navigate(`/genre/${genre.replace(/\s+/g, '-')
                                                                             }`)
                                                                     }
                                                                         key={genre}
-                                                                        className="group cursor-pointer bg-gray-800/60 border border-gray-700/50 hover:border-[#f47521]/50 px-3 py-2 rounded-lg text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
-                                                                        {viLabel(genre)} </span>
+                                                                        className="group cursor-pointer bg-gray-800/60 border border-gray-700/50 hover:border-[#f47521]/50 px-2.5 py-1 min-h-8 max-w-full break-words rounded-md text-xs sm:text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
+                                                                        {viLabel(genre)} </button>
                                                                 ))
                                                             } </div>
                                                     </div>
@@ -580,22 +579,22 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
 
                                             {
                                                 producers?.length > 0 && (
-                                                    <div className="space-y-3">
-                                                        <h4 className="text-base font-semibold text-[#f47521] flex items-center gap-2">
-                                                            <div className="w-2 h-2 bg-[#f47521] rounded-full"></div>
+                                                    <div className="space-y-1.5">
+                                                        <h4 className="text-sm font-semibold text-[#f47521] flex items-center gap-1.5">
+                                                            <div className="w-1.5 h-1.5 bg-[#f47521] rounded-full"></div>
                                                             Nhà sản xuất
                                                         </h4>
-                                                        <div className="flex flex-wrap gap-3">
+                                                        <div className="flex flex-wrap gap-1.5">
                                                             {
                                                                 producers.map((producer) => (
-                                                                    <span onClick={
+                                                                    <button type="button" onClick={
                                                                       
                                                                         () => navigate(`/producer/${producer.replace(/\s+/g, '-')
                                                                             }`)
                                                                     }
                                                                         key={producer}
-                                                                        className="group cursor-pointer bg-gray-800/60 border border-gray-700/50 hover:border-[#f47521]/50 px-3 py-2 rounded-lg text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
-                                                                        {producer} </span>
+                                                                        className="group cursor-pointer bg-gray-800/60 border border-gray-700/50 hover:border-[#f47521]/50 px-2.5 py-1 min-h-8 max-w-full break-words rounded-md text-xs sm:text-sm text-gray-300 hover:text-[#f47521] transition-all duration-300">
+                                                                        {producer} </button>
                                                                 ))
                                                             } </div>
                                                     </div>
@@ -615,7 +614,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                     <div 
                                     onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
