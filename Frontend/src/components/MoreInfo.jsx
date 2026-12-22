@@ -67,7 +67,7 @@ export default function MoreInfo({ data }) {
           initial={{ opacity: 0, y: 60 }}
           whileInView={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -40 }}
-          viewport={{ once: false, margin: "-80px" }}
+          viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: .6}}   
           className="bg-gray-900/10 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-6 md:px-8 px-3">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white flex items-center gap-3 mb-6">
@@ -149,7 +149,7 @@ export default function MoreInfo({ data }) {
           initial={{ opacity: 0, y: 60 }}
           whileInView={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -40 }}
-          viewport={{ once: false, margin: "-80px" }}
+          viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: .6}}
           className="bg-gray-900/10 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl py-6 md:px-8 px-2">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white flex items-center gap-3 mb-6">
@@ -228,7 +228,7 @@ export default function MoreInfo({ data }) {
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
-              viewport={{ once: false, margin: "-80px" }}
+              viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: .6}}
             
           className="bg-gray-900/10 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl p-6">

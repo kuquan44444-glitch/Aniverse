@@ -11,7 +11,7 @@ import { addToFavorites, addToWatchlist } from '../redux/apifetch/userAnime';
 import { useToast } from './Toast';
 
 
-export default function Homeview({AnimeData, loading}) {
+export default function Homeview({AnimeData, loading, onRetry}) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const timeoutRef = useRef(null);
@@ -196,12 +196,12 @@ export default function Homeview({AnimeData, loading}) {
   if (slides.length === 0) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center">
-        <p className="text-lg text-gray-400">Chưa tải được danh mục anime. Vui lòng thử lại.</p>
+        <p className="text-lg text-gray-400">Chưa tải được danh mục anime. Vui lòng thử lại.</p><button onClick={onRetry} className="ml-3 text-[#f47521]">Thử lại</button>
       </div>
     );
   }
 
-  const currentSlide = slides[currentIndex];
+  const currentSlide = slides[currentIndex % slides.length];
 
   return (
     <div className="relative min-h-screen bg-black text-white font-['Crunchyroll_Atyp',_sans-serif] overflow-hidden">

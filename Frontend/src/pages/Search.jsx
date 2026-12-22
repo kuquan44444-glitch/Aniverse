@@ -34,7 +34,8 @@ export default function Search() {
   const debounceTimeout = useRef(null);
   const noResultsTimeout = useRef(null);
 
-  const { SearchSuggestionsData, loading, SearchResultData } = useSelector((state) => state.AnimeData);
+  const { SearchSuggestionsData, requests, SearchResultData } = useSelector((state) => state.AnimeData);
+  const loading=requests.suggestions.loading||requests.search.loading;
 
   const searchResult = SearchResultData?.data?.data?.animes;
   const [showResults, setShowResults] = useState(false);

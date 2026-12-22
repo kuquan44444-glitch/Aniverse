@@ -239,3 +239,12 @@
 .animate-img {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+/* Keep the viewing position steady while the embedded player and sources settle.
+   Only playback/detail routes opt out, not the rest of the site. */
+html:has([data-playback-page="true"]) { overflow-anchor: none; }
+#home, #trending, #latests, #upcomings, #top10, #airing, #popular, #favorite, #completed {
+  scroll-margin-top: 96px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-img, .animate-bounce { animation: none !important; }
+}

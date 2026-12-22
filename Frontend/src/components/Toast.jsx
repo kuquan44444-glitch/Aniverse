@@ -3,7 +3,7 @@ import React from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import { FaCheckCircle, FaExclamationTriangle, FaSpinner, FaInfoCircle, FaTimes } from 'react-icons/fa';
-import formgirl2 from '../assets/formgirl2.png';
+import formgirl2 from '../assets/formgirl2.webp';
 // Toast Message Component with the correct design and a functional close button
 const ToastMessage = ({ t, title, message, description, type }) => {
   const getIcon = () => {

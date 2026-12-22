@@ -29,7 +29,7 @@ import {
 import AnimeCards from "../components/AnimeCards";
 import ToastContainer, { showToast } from "../components/Toast";
 import LoadingAnimation from "../components/LoadingAnimation";
-import formgirl from "../assets/formgirl.png";
+import formgirl from "../assets/formgirl.webp";
 import UserAnimeList from "../components/UserAnimeList";
 import EpisodeHistory from "../components/EpisodeHistory";
 import { setShowAuthModel } from '../redux/apifetch/uiSlice';

@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { signInUser, signupUser, selectAuthLoading, selectAuthError, clearError, setUser, setError } from '../redux/apifetch/AuthSlicer';
 import LoadingAnimation from './LoadingAnimation';
 import Greeting from './Greeting';
-import formgirl from '../assets/formgirl.png';
+import formgirl from '../assets/formgirl.webp';
 
 export default function Auth({ onClose, showGreeting, setShowGreeting }) {
   const dispatch = useDispatch();

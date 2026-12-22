@@ -1,67 +1,40 @@
 import {useParams} from 'react-router-dom';
+import {useSelector,useDispatch} from 'react-redux';
+import {useEffect,useRef,useState} from 'react';
 import AnimeCards from '../components/AnimeCards';
-import {useSelector, useDispatch} from 'react-redux';
-import {fetchGenreAnimeData, clearGenreData} from '../redux/apifetch/GetanimeDataSlice';
-import {useEffect, useState} from 'react';
-import {useLocation} from 'react-router-dom';
 import LoadingAnimation from '../components/LoadingAnimation';
+import {fetchGenreAnimeData,clearGenreData} from '../redux/apifetch/GetanimeDataSlice';
 
-
-const Category = () => {
-    const dispatch = useDispatch();
-    const {name} = useParams();
-    const [page, setPage] = useState(1);
-    const location = useLocation();
-
-    const {GenreAnimeData} = useSelector((state) => state.AnimeData);
-    const animes = GenreAnimeData?.data?.data?.animes || [];
-    const hasMore = GenreAnimeData?.data?.data?.hasNextPage !== false;
-
-    useEffect(() => {
-        setPage(1);
-        dispatch(fetchGenreAnimeData({name, page: 1}));
-        
-        // Clear genre data when component unmounts
-        return () => {
-            dispatch(clearGenreData());
-        };
-    }, [dispatch, name]);
-
-    useEffect(() => {
-        setTimeout(() => {
-            window.scrollTo(0, 0);
-        }, 600);
-
-    }, [location.pathname]);
-
-
-    const fetchMoreData = () => {
-        const nextPage = page + 1;
-        dispatch(fetchGenreAnimeData({name, page: nextPage}));
-        setPage(nextPage);
-    };
-
-    if (!animes || animes.length === 0) {
-        return (
-            <div className='w-full overflow-hidden'>
-                <div className="w-full min-h-screen bg-black text-white flex items-center justify-center">
-                    <LoadingAnimation />
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="mt-16">
-            <AnimeCards data={animes}
-                name={
-                    name.toUpperCase()
-                }
-                scroll={false}
-                fetchMoreData={fetchMoreData}
-                hasMore={hasMore}/>
-        </div>
-    );
-};
-
-export default Category;
+export default function Genre() {
+ const {name}=useParams(),dispatch=useDispatch();
+ const data=useSelector(state=>state.AnimeData.GenreAnimeData);
+ const {loading,error}=useSelector(state=>state.AnimeData.requests.genre);
+ const page=useRef(1),pending=useRef(false),generation=useRef(0);
+ const [attempted,setAttempted]=useState(false);
+ useEffect(()=>{
+   generation.current++;page.current=1;pending.current=true;setAttempted(false);
+   const key=generation.current;
+   const task=dispatch(fetchGenreAnimeData({name,page:1}));
+   task.finally(()=>{if(key===generation.current){pending.current=false;setAttempted(true);}});
+   return()=>{generation.current++;task.abort();dispatch(clearGenreData());};
+ },[name,dispatch]);
+ const animes=data?.data?.data?.animes||[];
+ const fetchPage=(next)=>{
+   if(pending.current||loading)return;
+   const key=generation.current;pending.current=true;
+   dispatch(fetchGenreAnimeData({name,page:next})).then(result=>{
+      if(key!==generation.current)return;
+      pending.current=false;setAttempted(true);
+      if(fetchGenreAnimeData.fulfilled.match(result))page.current=next;
+   });
+ };
+ const hasMore=!!data&&data.data?.data?.hasNextPage===true&&!error;
+ if(!animes.length){
+   if(!attempted||loading)return <div className="w-full min-h-screen bg-black text-white flex items-center justify-center"><LoadingAnimation/></div>;
+   return <div className="min-h-screen flex flex-col gap-4 items-center justify-center text-white p-6 text-center"><p role="status">{error?"Không tải được danh mục. Vui lòng thử lại.":"Chưa có anime trong danh mục này."}</p>{error&&<button className="bg-[#f47521] rounded-lg px-4 py-2 text-black" onClick={()=>fetchPage(1)}>Thử lại</button>}</div>;
+ }
+ return <div className="mt-16">
+   <AnimeCards data={animes} name={(data?.data?.data?.producerName||name).toUpperCase()} scroll={false} fetchMoreData={()=>fetchPage(page.current+1)} hasMore={hasMore}/>
+   {error&&<div className="text-center text-white p-4"><p>Chưa tải thêm được anime.</p><button className="text-[#f47521]" onClick={()=>fetchPage(page.current+1)}>Thử lại</button></div>}
+ </div>;
+}

@@ -9,7 +9,7 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { RiBookmarkFill } from "react-icons/ri";
-import { Link as ScrollLink, scroller } from "react-scroll";
+
 import { useSelector, useDispatch } from "react-redux";
 import { NavLink, useNavigate, useLocation ,Link} from "react-router-dom";
 import { selectUser } from "../redux/apifetch/AuthSlicer";
@@ -96,19 +96,6 @@ export default function Navbar() {
   const categoryTimeout = useRef();
   const genreTimeout = useRef();
 
-  useEffect(() => {
-    if (location.pathname === "/" && location.state?.scrollTo) {
-      const section = location.state.scrollTo;
-      setTimeout(() => {
-        scroller.scrollTo(section, {
-          smooth: true,
-          duration: 900,
-          offset: -80
-        });
-      }, 100);
-    }
-  }, [location]);
-
   // Close mobile menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -145,19 +132,7 @@ export default function Navbar() {
         }
       });
     } else {
-      // AOS removed - no longer needed
-      
-      setTimeout(() => {
-        const targetElement = document.getElementById(section);
-        
-        if (targetElement) {
-          scroller.scrollTo(section, {
-            smooth: true,
-            duration: 900,
-            offset: -120
-          });
-        }
-      });
+      document.getElementById(section)?.scrollIntoView({behavior:"smooth",block:"start"});
     }
     setMenuOpen(false);
     setMoreOpen(false);

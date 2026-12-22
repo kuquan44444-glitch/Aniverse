@@ -1,5 +1,5 @@
 import { viLabel } from '../i18n/vi.js';
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import Title from "./Title";
 import { FaHeart, FaBookmark, FaPlay } from "react-icons/fa";
 import { MdVideoLibrary, MdVerified, MdSecurity } from "react-icons/md";
@@ -83,63 +83,38 @@ export default function AnimeCards({
 
   const navId = name ? name.replace(/\s+/g, '-') : 'animecards';
   let swiperData = safeData;
-  if (scroll && safeData.length > 0 && safeData.length <= 6) {
+  if (scroll && safeData.length > 1 && safeData.length <= 6) {
     swiperData = Array(3).fill(safeData).flat();
   }
-  const swiperRef = useRef(null);
-
-  // Handle mouse interactions for better UX
-  useEffect(() => {
-    if (!scroll || !swiperRef.current) return;
-
-    const swiperEl = swiperRef.current.el;
-    if (!swiperEl) return;
-
-    const handleMouseEnter = () => {
-      if (swiperRef.current?.autoplay) {
-        swiperRef.current.autoplay.stop();
-      }
+  const [swiper,setSwiper]=useState(null);
+  // Autoplay is allowed only in view. A deliberate user gesture keeps priority.
+  useEffect(()=>{
+    if(!scroll||!swiper||swiper.destroyed)return;
+    const el=swiper.el,reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible=false,hover=false,touch=false,resumeTimer;
+    const sync=()=>{
+      if(swiper.destroyed)return;
+      if(safeData.length>1&&visible&&!hover&&!touch&&!document.hidden&&!reduce.matches)swiper.autoplay.start();
+      else swiper.autoplay.stop();
     };
-
-    const handleMouseLeave = () => {
-      if (swiperRef.current?.autoplay) {
-        // Restart autoplay after a delay to avoid conflicts
-        setTimeout(() => {
-          if (swiperRef.current?.autoplay) {
-            swiperRef.current.autoplay.start();
-          }
-        }, 1000);
-      }
+    const pause=()=>{clearTimeout(resumeTimer);touch=true;sync();};
+    const release=()=>{if(!touch)return;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{touch=false;sync();},2500);};
+    const enter=()=>{hover=true;sync();};
+    const leave=()=>{hover=false;sync();};
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{threshold:0.15});
+    swiper.autoplay.stop();observer.observe(el);
+    el.addEventListener('pointerenter',enter);el.addEventListener('pointerleave',leave);
+    el.addEventListener('pointerdown',pause,{passive:true});
+    window.addEventListener('pointerup',release,{passive:true});
+    window.addEventListener('pointercancel',release,{passive:true});
+    document.addEventListener('visibilitychange',sync);
+    reduce.addEventListener?.('change',sync);
+    return()=>{observer.disconnect();clearTimeout(resumeTimer);if(!swiper.destroyed)swiper.autoplay.stop();
+      el.removeEventListener('pointerenter',enter);el.removeEventListener('pointerleave',leave);
+      el.removeEventListener('pointerdown',pause);window.removeEventListener('pointerup',release);window.removeEventListener('pointercancel',release);
+      document.removeEventListener('visibilitychange',sync);reduce.removeEventListener?.('change',sync);
     };
-
-    const handleTouchStart = () => {
-      if (swiperRef.current?.autoplay) {
-        swiperRef.current.autoplay.stop();
-      }
-    };
-
-    const handleTouchEnd = () => {
-      if (swiperRef.current?.autoplay) {
-        setTimeout(() => {
-          if (swiperRef.current?.autoplay) {
-            swiperRef.current.autoplay.start();
-          }
-        }, 2000);
-      }
-    };
-
-    swiperEl.addEventListener('mouseenter', handleMouseEnter);
-    swiperEl.addEventListener('mouseleave', handleMouseLeave);
-    swiperEl.addEventListener('touchstart', handleTouchStart);
-    swiperEl.addEventListener('touchend', handleTouchEnd);
-
-    return () => {
-      swiperEl.removeEventListener('mouseenter', handleMouseEnter);
-      swiperEl.removeEventListener('mouseleave', handleMouseLeave);
-      swiperEl.removeEventListener('touchstart', handleTouchStart);
-      swiperEl.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [scroll, swiperRef.current]);
+  },[scroll,swiper,safeData.length]);
 
   const renderCard = (item, index) => (
     <Link to={`/anime/${item.id}`} key={index}>
@@ -148,7 +123,7 @@ export default function AnimeCards({
           initial: { opacity: 0, y: 60 },
           whileInView: { opacity: 1, y: 0 },
           exit: { opacity: 0, y: -40 },
-          viewport: { once: false },
+          viewport: { once: true },
           transition: { duration: .6 }
         } : {})}
         className={`group cursor-pointer relative overflow-hidden snap-start flex-shrink-0 transition-all duration-300 ${scroll ? "min-w-[140px] sm:min-w-[180px] md:min-w-[200px] lg:min-w-[230px] xl:min-w-[270px]" : "w-full"}`}
@@ -160,6 +135,7 @@ export default function AnimeCards({
           <div className="relative w-full aspect-[2/3] rounded-md overflow-hidden">
             <img
               src={item.poster}
+              loading="lazy" decoding="async"
               alt={item.name}
               className="w-full h-full object-cover rounded-md transition-transform duration-500 group-hover:scale-150"
             />
@@ -253,36 +229,36 @@ export default function AnimeCards({
           <div className="pointer-events-none absolute right-0 top-0 h-full w-10 z-20 bg-gradient-to-l from-black via-black/10 to-transparent" />
           <Swiper
             modules={[Navigation, Autoplay]}
-            loop={true}
+            loop={safeData.length>1}
             autoplay={{
-              delay: 0,
+              delay: 2200,
               disableOnInteraction: true,
-              pauseOnMouseEnter: true,
+              pauseOnMouseEnter: false,
               reverseDirection: false
             }}
-            speed={900}
+            speed={500}
             navigation={{ nextEl: `.swiper-next-${navId}`, prevEl: `.swiper-prev-${navId}` }}
-            onSwiper={(swiper) => { swiperRef.current = swiper; }}
+            onSwiper={setSwiper}
             slidesPerView="auto"
             spaceBetween={30}
             allowTouchMove={true}
             grabCursor={true}
             watchOverflow={true}
-            touchRatio={1.5}
-            touchAngle={45}
+            touchRatio={1}
+            touchAngle={35}
             longSwipes={true}
-            longSwipesRatio={0.3}
+            longSwipesRatio={0.5}
             longSwipesMs={300}
             followFinger={true}
             shortSwipes={true}
-            threshold={10}
+            threshold={12}
             touchMoveStopPropagation={false}
             simulateTouch={true}
             touchStartPreventDefault={false}
             touchStartForcePreventDefault={false}
             resistance={true}
             resistanceRatio={0.85}
-            className="pb-4 scroll-smooth rounded-2xl bg-transparent relative z-10"
+            className="pb-4 rounded-2xl bg-transparent relative z-10" style={{touchAction:"pan-y"}}
           >
             {swiperData.map((item, index) => (
               <SwiperSlide key={index} className="!w-[140px] sm:!w-[180px] md:!w-[200px] lg:!w-[230px] xl:!w-[270px] flex-shrink-0 snap-start">

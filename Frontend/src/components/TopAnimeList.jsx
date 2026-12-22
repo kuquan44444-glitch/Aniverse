@@ -33,7 +33,7 @@ export default function TopAnimeList({ top10Animes }) {
                 initial={{ opacity: 0, y: 60 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -40 }}
-                viewport={{ once: false, margin: "-80px" }}
+                viewport={{ once: true, margin: "-80px" }}
                 transition={{ duration: .6 }}
                 className="mb-12">
                     <div className="flex items-center gap-3 mb-6 border-b border-gray-700 pb-2">
@@ -53,7 +53,7 @@ export default function TopAnimeList({ top10Animes }) {
                                 <div className="flex items-center gap-3 sm:gap-4">
                                   
                                     <div className="w-28 h-20 rounded-lg overflow-hidden shrink-0 relative">
-                                        <img
+                                        <img loading="lazy" decoding="async"
                                             src={anime.poster}
                                             alt={anime.name}
                                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-150"

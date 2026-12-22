@@ -116,7 +116,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
         <section className="relative w-full min-h-screen bg-black text-white overflow-hidden">
             {/* Enhanced background */}
             <div className="absolute inset-0">
-                <img src={poster}
+                <img src={poster} decoding="async"
                     alt={name}
                     className="w-full h-full object-cover opacity-40" />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/40" />
@@ -132,7 +132,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                         <div className="lg:hidden flex flex-col items-center mb-8 space-y-4">
                             <div className="relative group max-w-[12rem] w-full">
                                 <div className="relative overflow-hidden bg-gray-900/40 backdrop-blur-sm border-2 border-gray-700/50 rounded-xl p-2 group-hover:border-[#f47521] transition-all duration-500">
-                                    <img src={poster}
+                                    <img src={poster} decoding="async"
                                         alt={name}
                                         className="w-full h-auto rounded-lg shadow-2xl transform group-hover:scale-150 transition-all duration-500" />
                                  {!metadataOnly && <div className="absolute inset-0 w-full text-[#f47521]  bg-gray-950/70 opacity-0 hover:opacity-100 transition-all duration-500 h-full flex justify-center items-center">
@@ -608,7 +608,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                             <div className="lg:col-span-5 lg:mt-10 flex justify-center lg:justify-end">
                                 <div className="relative group max-w-sm w-full">
                                     <div className="relative overflow-hidden bg-gray-900/40 backdrop-blur-sm border-2 border-gray-700/50 rounded-xl p-2 group-hover:border-[#f47521] transition-all duration-500">
-                                        <img src={poster}
+                                        <img src={poster} decoding="async"
                                             alt={name}
                                         className="w-full h-auto rounded-lg shadow-2xl transform group-hover:scale-150 transition-all duration-500" />
                                       {!metadataOnly && <div className="absolute inset-0 w-full text-[#f47521]  bg-gray-950/80 opacity-0 hover:opacity-100 transition-all duration-500 h-full flex justify-center items-center">

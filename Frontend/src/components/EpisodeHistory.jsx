@@ -74,6 +74,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
   const renderHistoryCard = (item, index) => (
     <div 
     onClick={() => {
+      if(item.server==="YouTube" && /^tenrai-\d+$/.test(item.animeId)){navigate(`/anime/${item.animeId}`,{state:{officialVideoId:item.episodeId}});return;}
       dispatch(setEpisodeImage(item.EpisodeImage));
       navigate(`/episodes/${item.animeId}/${item.animeName}/${item.server}/${item.category}/${encodeURIComponent(item.episodeId)}`)}}
      key={index}>
@@ -82,7 +83,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
           initial: { opacity: 0, },
           whileInView: { opacity: 1 },
           exit: { opacity: 0, },
-          viewport: { once: false },
+          viewport: { once: true },
           transition: { duration: 0.6 }
         } : {})}
         className={`group cursor-pointer relative overflow-hidden transition-all duration-300 ${scroll ? "w-[230px] h-auto flex-shrink-0" : "w-full h-full"}`}
@@ -92,7 +93,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
           
           {/* Image Container - Episode thumbnail */}
           <div className={`relative w-full ${scroll ? 'aspect-[16/9]' : 'aspect-[16/9]'} rounded-t-lg overflow-hidden`}>
-            <img
+            <img loading="lazy" decoding="async"
               src={item.EpisodeImage}
               alt={`Tập ${item.episodeNumber}`}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-150"

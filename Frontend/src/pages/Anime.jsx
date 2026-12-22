@@ -11,7 +11,7 @@ import LoadingAnimation from '../components/LoadingAnimation';
 import { motion } from 'framer-motion';
 
 
-export default function Anime() {
+export default function Anime({navigationType}) {
     const dispatch = useDispatch();
     const {id} = useParams();
     const [available,setAvailable]=useState(()=>verifiedEpisodes(id).length>0);
@@ -20,9 +20,11 @@ export default function Anime() {
     useEffect(() => {
         dispatch(fetchCardAnimeData(id));
     }, [dispatch, id]);
-    const {CardAnimeData, loading, error} = useSelector((state) => state.AnimeData);
+    const CardAnimeData = useSelector(state => state.AnimeData.CardAnimeData);
+    const {loading,error}=useSelector(state=>state.AnimeData.requests.detail);
 
-    const data = CardAnimeData?.data?.data;
+    const raw = CardAnimeData?.data?.data;
+    const data=raw?.anime?.info?.id===id?raw:null;
     const relatedAnimes = CardAnimeData?.data?.data?.relatedAnimes;
     const recommendedAnimes = CardAnimeData?.data?.data?.recommendedAnimes;
 
@@ -48,14 +50,14 @@ export default function Anime() {
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
-              viewport={{ once: false, margin: "-80px" }}
+              viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: .6}}
             >
                 <Season data={data} hasEmbeddedEpisodes={available}/>
             </motion.div>
            
           
-            {data.source === "tenrai" && <OfficialEpisodePlayer key={id} animeId={id} onAvailability={onAvailability}/>}
+            {data.source === "tenrai" && <OfficialEpisodePlayer key={id} animeId={id} navigationType={navigationType} anime={data.anime?.info} onAvailability={onAvailability}/>}
             {data.source === "tenrai" && <section id="official-watch" className="max-w-7xl mx-auto px-6 py-6 text-white">
               <h2 className="text-xl font-bold text-[#f47521] mb-3">Xem từ dịch vụ chính thức</h2>
               <p className="text-gray-400 text-sm mb-4">Tùy khu vực, dịch vụ có thể yêu cầu đăng nhập hoặc trả phí.</p>
@@ -67,7 +69,7 @@ export default function Anime() {
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
-              viewport={{ once: false, margin: "-80px" }}
+              viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: .6}}
               className='mt-10'
             >
@@ -78,7 +80,7 @@ export default function Anime() {
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
-              viewport={{ once: false }}
+              viewport={{ once: true }}
               transition={{ duration: .6}}
               className='mt-5'
             >

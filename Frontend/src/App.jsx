@@ -1,6 +1,6 @@
 // AOS removed
-import React, { useEffect, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
+import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import './App.css';
 import Category from './pages/Category';
 import Genre from './pages/Genre';
@@ -12,24 +12,27 @@ import PageWrapper from './components/PageWrapper';
 import Anime from './pages/Anime';
 import Producer from './pages/Producer'
 import { fetchAnimeData } from './redux/apifetch/GetanimeDataSlice';
-import Episodes from './pages/Episodes';
+const Episodes=lazy(()=>import('./pages/Episodes'));
 import Search from './pages/Search';
 import { setUser, selectUser } from './redux/apifetch/AuthSlicer';
-import Profile from './pages/Profile';
+const Profile=lazy(()=>import('./pages/Profile'));
 import ToastContainer from './components/Toast';
 import AiChat from './components/AiChat';
 import { FaRobot } from 'react-icons/fa';
-import aigirl from './assets/aigirl.png';
+import aigirl from './assets/aigirl.webp';
 import { useSelector,useDispatch } from 'react-redux';
 import {useNavigate} from 'react-router-dom';
 import { fetchChatHistory } from './redux/apifetch/aiChatSlice';
 import SparkleEffect from './components/SparkleEffect'
+import LoadingAnimation from './components/LoadingAnimation';
+const routeFallback=<div className='min-h-screen flex items-center justify-center'><LoadingAnimation/></div>;
 
  
 
 function App() {
     const dispatch = useDispatch();
     const location = useLocation();
+    const navigationType=useNavigationType();
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [showGreeting, setShowGreeting] = useState(true);
     const user = useSelector(selectUser);
@@ -107,35 +110,35 @@ function App() {
                     }>
                     <Route path="/"
                         element={
-                            <PageWrapper><Home /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Home navigationType={navigationType} /></PageWrapper>
                         } />
                     <Route path="/category/:name"
                         element={
-                            <PageWrapper><Category /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Category /></PageWrapper>
                         } />
                     <Route path="/genre/:name"
                         element={
-                            <PageWrapper><Genre /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Genre /></PageWrapper>
                         } />
                     <Route path="/anime/:id"
                         element={
-                            <PageWrapper><Anime /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Anime navigationType={navigationType} /></PageWrapper>
                         } />
                     <Route path="/producer/:name"
                         element={
-                            <PageWrapper><Producer /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Producer /></PageWrapper>
                         } />
                     <Route  path="/episodes/:id/:name/:server?/:category?/:episodeId?"
                         element={
-                            <PageWrapper><Episodes /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Episodes /></Suspense></PageWrapper>
                         } />
                     <Route path="/search"
                         element={
-                            <PageWrapper><Search /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Search /></PageWrapper>
                         } />
                     <Route path="/profile"
                         element={
-                            <PageWrapper><Profile /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Profile /></Suspense></PageWrapper>
                         } />
                 </Routes>
             </AnimatePresence>

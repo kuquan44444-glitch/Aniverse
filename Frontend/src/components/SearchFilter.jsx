@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useSelector } from "react-redux";
 
 import Dropdown from './Dropdown';
-import formgirl from '../assets/formgirl.png'
+import formgirl from '../assets/formgirl.webp'
 
 const TYPES = [ "Most-Favorite",
   "Most-Popular",

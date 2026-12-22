@@ -123,283 +123,61 @@ const clearEpisodeImageFromStorage = () => {
   }
 };
 
+// Each request family owns its loading/error state; unrelated responses cannot
+// replace the current page or clear another request's pending state.
+const requestStatus = () => ({loading:false,error:null,id:null});
+const groups = [
+  [fetchAnimeData,'AnimeData','home'],
+  [fetchCardAnimeData,'CardAnimeData','detail'],
+  [fetchCategoryAnimeData,'CategoryAnimeData','category',true],
+  [fetchGenreAnimeData,'GenreAnimeData','genre',true],
+  [fetchProducerAnimeData,'ProducerAnimeData','producer',true],
+  [fetchSearchSuggestions,'SearchSuggestionsData','suggestions'],
+  [fetchSearchResults,'SearchResultData','search'],
+  [fetchEpisodesData,'EpisodesData','episodes'],
+  [fetchEpisodesServerData,'EpisodesServerData','servers'],
+  [fetchEpisodesStreamLink,'EpisodeStreamLinks','stream'],
+];
 const initialState = {
-  AnimeData: null,
-  CategoryAnimeData: null,
-  GenreAnimeData : null,
-  ProducerAnimeData : null,
-  SearchResultData:null,
-  SearchSuggestionsData:null,
-  searchSuggestionRequestId: null,
-  searchResultRequestId: null,
-  EpisodesData : null,
-  EpisodesServerData : null,
-  CardAnimeData:null,
-  cardRequestId:null,
- EpisodeStreamLinks : null,
-  EpisodeImage: getEpisodeImageFromStorage(),
-  loading: false,
-  error: null,
+  ...Object.fromEntries(groups.map(([,field])=>[field,null])),
+  requests:Object.fromEntries(groups.map(([,,group])=>[group,requestStatus()])),
+  EpisodeImage:getEpisodeImageFromStorage(),
 };
-
-const GetanimeDataSlice = createSlice({
-  name: 'AnimeData',
-  initialState,
-  reducers: {
-    setEpisodeImage: (state, action) => {
-      state.EpisodeImage = action.payload;
-      saveEpisodeImageToStorage(action.payload);
-    },
-    clearEpisodeImage: (state) => {
-      state.EpisodeImage = null;
-      clearEpisodeImageFromStorage();
-    },
-    loadEpisodeImageFromStorage: (state) => {
-      const storedImage = getEpisodeImageFromStorage();
-      if (storedImage) {
-        state.EpisodeImage = storedImage;
-      }
-    },
-    clearSearchSuggestions: (state) => {
-      state.SearchSuggestionsData = null;
-      if (state.searchSuggestionRequestId) state.loading = false;
-      state.searchSuggestionRequestId = null;
-    },
-    clearSearchResult: (state)=>{
-      state.SearchResultData = null;
-      if (state.searchResultRequestId) state.loading = false;
-      state.searchResultRequestId = null;
-    },
-    clearCategoryData: (state) => {
-      state.CategoryAnimeData = null;
-    },
-    clearGenreData: (state) => {
-      state.GenreAnimeData = null;
-    },
+function clearRequest(state,field,group){
+  state[field]=null;
+  state.requests[group]=requestStatus();
+}
+const GetanimeDataSlice=createSlice({
+  name:'AnimeData',initialState,
+  reducers:{
+    setEpisodeImage:(state,action)=>{state.EpisodeImage=action.payload;saveEpisodeImageToStorage(action.payload);},
+    clearEpisodeImage:state=>{state.EpisodeImage=null;clearEpisodeImageFromStorage();},
+    loadEpisodeImageFromStorage:state=>{const stored=getEpisodeImageFromStorage();if(stored)state.EpisodeImage=stored;},
+    clearSearchSuggestions:state=>clearRequest(state,'SearchSuggestionsData','suggestions'),
+    clearSearchResult:state=>clearRequest(state,'SearchResultData','search'),
+    clearCategoryData:state=>clearRequest(state,'CategoryAnimeData','category'),
+    clearGenreData:state=>clearRequest(state,'GenreAnimeData','genre'),
+    clearProducerData:state=>clearRequest(state,'ProducerAnimeData','producer'),
   },
-  extraReducers: (builder) => {
-    builder
-
-      // Handle fetchAnimeData
-      .addCase(fetchAnimeData.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchAnimeData.fulfilled, (state, action) => {
-        state.loading = false;
-        state.AnimeData = action.payload;
-      })
-      .addCase(fetchAnimeData.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-// episdoes
-
-      .addCase(fetchEpisodesData.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchEpisodesData.fulfilled, (state, action) => {
-        state.loading = false;
-        state.EpisodesData = action.payload;
-      })
-      .addCase(fetchEpisodesData.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-//episodes server data
-       
-      .addCase(fetchEpisodesServerData.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchEpisodesServerData.fulfilled, (state, action) => {
-        state.loading = false;
-        state.EpisodesServerData = action.payload;
-      })
-      .addCase(fetchEpisodesServerData.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-   //stream links
-
-   .addCase(fetchEpisodesStreamLink.pending, (state) => {
-    state.loading = true;
-    state.error = null;
-  })
-  .addCase(fetchEpisodesStreamLink.fulfilled, (state, action) => {
-    state.loading = false;
-    state.EpisodeStreamLinks = action.payload;
-  })
-  .addCase(fetchEpisodesStreamLink.rejected, (state, action) => {
-    state.loading = false;
-    state.error = action.error.message;
-  })
-
-
-
-
-      // Handle fetchCategoryAnimeData
-      .addCase(fetchCategoryAnimeData.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchCategoryAnimeData.fulfilled, (state, action) => {
-        state.loading = false;
-        const { page } = action.meta.arg;
-        const newAnimes = action.payload.data?.data?.animes || [];
-
-        if (page === 1) {
-          state.CategoryAnimeData = action.payload;
-        } else {
-          const existingAnimes = state.CategoryAnimeData?.data?.data?.animes || [];
-          state.CategoryAnimeData = {
-            ...action.payload,
-            data: {
-              ...action.payload.data,
-              data: {
-                ...action.payload.data.data,
-                animes: [...existingAnimes, ...newAnimes],
-              },
-            },
-          };
-        }
-      })
-      .addCase(fetchCategoryAnimeData.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-
-
- //fhanlde card data
-      .addCase(fetchCardAnimeData.pending, (state, action) => {
-        state.cardRequestId = action.meta.requestId;
-        state.CardAnimeData = null;
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchCardAnimeData.fulfilled, (state, action) => {
-        if (state.cardRequestId !== action.meta.requestId) return;
-        state.cardRequestId = null;
-        state.loading = false;
-        state.CardAnimeData = action.payload;
-      })
-      .addCase(fetchCardAnimeData.rejected, (state, action) => {
-        if (state.cardRequestId !== action.meta.requestId) return;
-        state.cardRequestId = null;
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-
-
-//hanlde genre
-      .addCase(fetchGenreAnimeData.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchGenreAnimeData.fulfilled, (state, action) => {
-        state.loading = false;
-        const { page } = action.meta.arg;
-        const newAnimes = action.payload.data?.data?.animes || [];
-
-        if (page === 1) {
-          state.GenreAnimeData = action.payload;
-        } else {
-          const existingAnimes = state.GenreAnimeData?.data?.data?.animes || [];
-          state.GenreAnimeData = {
-            ...action.payload,
-            data: {
-              ...action.payload.data,
-              data: {
-                ...action.payload.data.data,
-                animes: [...existingAnimes, ...newAnimes],
-              },
-            },
-          };
-        }
-      })
-      .addCase(fetchGenreAnimeData.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-      // Handle fetchProducerAnimeData
-      .addCase(fetchProducerAnimeData.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchProducerAnimeData.fulfilled, (state, action) => {
-        state.loading = false;
-        const { page } = action.meta.arg;
-        const newAnimes = action.payload.data?.data?.animes || [];
-
-        if (page === 1) {
-          state.ProducerAnimeData = action.payload;
-        } else {
-          const existingAnimes = state.ProducerAnimeData?.data?.data?.animes || [];
-          state.ProducerAnimeData = {
-            ...action.payload,
-            data: {
-              ...action.payload.data,
-              data: {
-                ...action.payload.data.data,
-                animes: [...existingAnimes, ...newAnimes],
-              },
-            },
-          };
-        }
-      })
-      .addCase(fetchProducerAnimeData.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-      // Handle fetchSearchSuggestions
-      .addCase(fetchSearchSuggestions.pending, (state, action) => {
-        state.searchSuggestionRequestId = action.meta.requestId;
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchSearchSuggestions.fulfilled, (state, action) => {
-        if (state.searchSuggestionRequestId !== action.meta.requestId) return;
-        state.searchSuggestionRequestId = null;
-        state.loading = false;
-        state.SearchSuggestionsData = action.payload;
-      })
-      .addCase(fetchSearchSuggestions.rejected, (state, action) => {
-        if (state.searchSuggestionRequestId !== action.meta.requestId) return;
-        state.searchSuggestionRequestId = null;
-        state.loading = false;
-        state.error = action.error.message;
-      })
-
-
-      .addCase(fetchSearchResults.pending, (state, action) => {
-        state.searchResultRequestId = action.meta.requestId;
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchSearchResults.fulfilled, (state, action) => {
-        if (state.searchResultRequestId !== action.meta.requestId) return;
-        state.searchResultRequestId = null;
-        state.loading = false;
-        state.SearchResultData = action.payload;
-      })
-      .addCase(fetchSearchResults.rejected, (state, action) => {
-        if (state.searchResultRequestId !== action.meta.requestId) return;
-        state.searchResultRequestId = null;
-        state.loading = false;
-        state.error = action.error.message;
+  extraReducers:builder=>{
+    for(const [thunk,field,group,paginated] of groups){
+      builder.addCase(thunk.pending,(state,action)=>{
+        state.requests[group]={loading:true,error:null,id:action.meta.requestId};
+        if(group==='detail'||(paginated&&action.meta.arg.page===1))state[field]=null;
+      }).addCase(thunk.fulfilled,(state,action)=>{
+        if(state.requests[group].id!==action.meta.requestId)return;
+        state.requests[group]=requestStatus();
+        if(paginated&&action.meta.arg.page>1){
+          const prev=state[field]?.data?.data?.animes||[];
+          const next=action.payload.data?.data?.animes||[];
+          state[field]={...action.payload,data:{...action.payload.data,data:{...action.payload.data.data,animes:[...new Map([...prev,...next].map(item=>[item.id,item])).values()]}}};
+        }else state[field]=action.payload;
+      }).addCase(thunk.rejected,(state,action)=>{
+        if(state.requests[group].id!==action.meta.requestId)return;
+        state.requests[group]={loading:false,error:action.meta.aborted?null:action.error.message,id:null};
       });
-
-      
-  },
+    }
+  }
 });
-
-export const { setEpisodeImage, clearEpisodeImage, loadEpisodeImageFromStorage, clearSearchSuggestions, clearSearchResult, clearCategoryData, clearGenreData } = GetanimeDataSlice.actions;
+export const {setEpisodeImage,clearEpisodeImage,loadEpisodeImageFromStorage,clearSearchSuggestions,clearSearchResult,clearCategoryData,clearGenreData,clearProducerData}=GetanimeDataSlice.actions;
 export default GetanimeDataSlice.reducer;

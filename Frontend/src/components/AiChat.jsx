@@ -30,8 +30,8 @@ import {
 import { selectUser } from '../redux/apifetch/AuthSlicer';
 import { setShowAuthModel } from '../redux/apifetch/uiSlice';
 import { useToast } from './Toast';
-import formgirl from '../assets/formgirl.png'
-import aigirl from '../assets/aigirl.png'
+import formgirl from '../assets/formgirl.webp'
+import aigirl from '../assets/aigirl.webp'
 
 export default function AiChat({ isOpen, onClose }) {
   const dispatch = useDispatch();
@@ -56,8 +56,10 @@ export default function AiChat({ isOpen, onClose }) {
 
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping, typingContent]);
+    if(!isOpen)return;
+    const panel=messagesEndRef.current?.closest('.overflow-y-auto');
+    if(panel)panel.scrollTo({top:panel.scrollHeight,behavior:'auto'});
+  }, [messages, isTyping, typingContent,isOpen]);
 
   const startTypewriterEffect = useCallback((content, messageId) => {
     setTypingMessageId(messageId);
@@ -100,7 +102,7 @@ export default function AiChat({ isOpen, onClose }) {
   
   useEffect(() => {
     if (isOpen) {
-      inputRef.current?.focus();
+      inputRef.current?.focus({preventScroll:true});
     }
   }, [isOpen]);
 

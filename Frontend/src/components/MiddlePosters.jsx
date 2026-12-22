@@ -46,7 +46,7 @@ export default function MiddlePosters({ data }) {
         <div className="flex flex-col lg:flex-row items-center gap-6 lg:gap-8">
           {/* Poster Image */}
           <div className="relative w-full lg:w-1/2 max-w-[600px] cursor-pointer overflow-hidden rounded-xl group">
-            <img
+            <img loading="lazy" decoding="async"
               src={posterData.poster}
               alt={posterData.name || "Ảnh bìa anime"}
               className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-150 rounded-xl"
