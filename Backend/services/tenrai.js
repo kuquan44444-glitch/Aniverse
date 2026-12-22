@@ -43,6 +43,18 @@ export function normalizeTenraiCard(x) {
   score:typeof x.score === 'number'?x.score:null,metadataOnly:true,source:'tenrai',
   moreInfo:[x.year || '',typeNames[key(x.type)]||text(x.type),statusNames[key(x.status)]||text(x.status)]};
 }
+// Related/recommended entries are the compact cards returned by strict-SFW
+// endpoints. Accept only anime IDs and actual titles, never construct playback.
+function compactCards(entries,selfId) {
+ const seen=new Set([selfId]);
+ return array(entries).flatMap(entry=>{
+  const title=text(entry?.title)||text(entry?.name);
+  if(!title||key(entry?.type)==='manga'||seen.has(entry?.mal_id))return [];
+  const card=normalizeTenraiCard({...entry,title,type:entry.media_type||''});
+  if(!card)return [];
+  seen.add(entry.mal_id);return [card];
+ });
+}
 export function normalizeTenraiDetail(x) {
  const c=normalizeTenraiCard(x);if(!c) throw new CatalogError(404,'Không có thông tin anime phù hợp.');
  const names=v=>array(v).map(a=>text(a.name)).filter(Boolean);
@@ -50,7 +62,7 @@ export function normalizeTenraiDetail(x) {
   anime:{info:{...c,stats:{rating:c.rating,episodes:{},score:c.score},status:statusNames[key(x.status)]||text(x.status),
     durationMinutes:null,duration:text(x.duration),promotionalVideos:[],charactersVoiceActors:[]},
     moreInfo:{studios:names(x.studios).join(', '),genres:names(x.genres),producers:names(x.producers)}},
-  seasons:[],relatedAnimes:[],recommendedAnimes:[]};
+  seasons:[],relatedAnimes:compactCards(array(x.relations).flatMap(r=>array(r?.entry).filter(e=>key(e?.type)==='anime')),x.mal_id),recommendedAnimes:[]};
 }
 export class CatalogError extends Error {constructor(status,message){super(message);this.status=status;}}
 const listResult = x=>({animes:array(x.data).map(normalizeTenraiCard).filter(Boolean),hasNextPage:x.pagination?.has_next_page===true});
@@ -111,9 +123,9 @@ export function createTenrai({fetchImpl=globalThis.fetch, now=Date.now, wait=ms=
  const top = async(params={},priority=1)=>listResult(await request('top/anime',{'sfw-strict':'',limit:20,...params},priority));
  async function genres(priority=1){const result=await request('genres/anime',{filter:'genres'},priority);return array(result.data).filter(g=>Number.isInteger(g.mal_id)&&text(g.name)&&!blockedGenres.has(key(g.name)));}
  async function getGenre(name){const g=(await genres()).find(v=>key(v.name)===key(name));if(!g)throw new CatalogError(404,'Không tìm thấy thể loại.');return String(g.mal_id);}
- async function search(q,filters={},limit=20){
+ async function search(q,filters={},limit=20,page=1){
   const query=text(q);if(!query||query.length>150)throw new CatalogError(400,'Nhập tên anime từ 1 đến 150 ký tự.');
-  const params={q:query,limit}, applied={};
+  const params={q:query,limit,page:pageNumber(page)}, applied={};
   const f=filters||{};
   const type=categoryParams[paramsKey(f.type)];if(type){Object.assign(params,type);applied.type=f.type;}
   const sortMap={'recently-added':['added','desc'],score:['score','desc'],popularity:['members','desc'],date:['start_date','desc'],title:['title','asc']};
@@ -127,7 +139,13 @@ export function createTenrai({fetchImpl=globalThis.fetch, now=Date.now, wait=ms=
   if(text(f.genres)){params.genres=await getGenre(f.genres);applied.genres=f.genres;}
   return {...await animeList(params),searchFilters:applied};
  }
- async function detail(id){const m=ID.exec(String(id));if(!m)throw new CatalogError(404,'Mã anime cũ không còn khả dụng.');const x=await request('anime/'+m[1]+'/full',{},2);if(String(x.data?.mal_id)!==m[1])throw new CatalogError(502,'Mã anime không khớp.');return normalizeTenraiDetail(x.data);}
+ async function detail(id){const m=ID.exec(String(id));if(!m)throw new CatalogError(404,'Mã anime cũ không còn khả dụng.');const x=await request('anime/'+m[1]+'/full',{'sfw-strict':''},2);if(String(x.data?.mal_id)!==m[1])throw new CatalogError(502,'Mã anime không khớp.');return normalizeTenraiDetail(x.data);}
+ async function recommendations(id){
+  const m=ID.exec(String(id));if(!m)throw new CatalogError(404,'Mã anime không hợp lệ.');
+  const result=await request('anime/'+m[1]+'/recommendations',{'sfw-strict':''});
+  if(!Array.isArray(result.data))throw new CatalogError(502,'Dữ liệu đề xuất không hợp lệ.');
+  return compactCards(result.data.map(item=>item?.entry),Number(m[1])).slice(0,20);
+ }
  async function category(name,page){const params=categoryParams[paramsKey(name)];if(!params)throw new CatalogError(404,'Danh mục này chưa được nguồn mới hỗ trợ.');return animeList({...params,page:pageNumber(page)});}
  async function genre(name,page){return animeList({genres:await getGenre(name),page:pageNumber(page)});}
  async function producer(name,page){
@@ -158,7 +176,7 @@ export function createTenrai({fetchImpl=globalThis.fetch, now=Date.now, wait=ms=
   if(!previous&&!out.popular.length&&!out.airing.length&&!out.trendingAnimes.length&&!out.ranked.length)throw new CatalogError(502,'Chưa tải được danh mục anime.');
   return snapshot();
  }
- return {search,detail,category,genre,producer,home,genreNames:async()=> (await genres()).map(g=>g.name)};
+ return {search,detail,recommendations,category,genre,producer,home,genreNames:async()=> (await genres()).map(g=>g.name)};
 
 }
 const api=createTenrai();
@@ -166,7 +184,7 @@ export async function catalogResponse(res, task) {
  try{res.json({success:true,data:{data:await task()}});}catch(e){res.status(e instanceof CatalogError?e.status:502).json({success:false,message:e instanceof CatalogError?e.message:'Không tải được dữ liệu anime.'});}
 }
 export const tenraiHome=(req,res)=>catalogResponse(res,()=>api.home());
-export const tenraiSearch=(req,res)=>catalogResponse(res,()=>api.search(req.query.q,req.query));
+export const tenraiSearch=(req,res)=>catalogResponse(res,()=>api.search(req.query.q,req.query,20,req.query.page??1));
 export const tenraiSuggest=(req,res)=>catalogResponse(res,async()=>({suggestions:(await api.search(req.query.q,{},5)).animes}));
 export const tenraiDetail=(req,res)=>catalogResponse(res,()=>api.detail(req.params.id));
 export const tenraiCategory=(req,res)=>catalogResponse(res,()=>api.category(req.params.name,req.params.page));

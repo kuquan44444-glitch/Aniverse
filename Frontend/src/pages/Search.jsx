@@ -1,11 +1,11 @@
 import { viLabel } from '../i18n/vi.js';
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchSearchSuggestions, clearSearchSuggestions, fetchSearchResults, clearSearchResult } from '../redux/apifetch/GetanimeDataSlice';
 import { FaPlay, FaSearch } from 'react-icons/fa';
 import { FiX, FiFilter } from 'react-icons/fi';
 import { MdOutlineSentimentDissatisfied } from 'react-icons/md';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import SearchFilter from '../components/SearchFilter';
 import AnimeCards from '../components/AnimeCards';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +15,8 @@ export default function Search() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const activeSearch=useRef(null);
+  const pendingPage=useRef(false);
   const [source, setSource] = useState('tenrai');
   const [sourceError, setSourceError] = useState(null);
   const requestVersion = useRef(0);
@@ -32,12 +34,12 @@ export default function Search() {
     score: '',
   });
   const debounceTimeout = useRef(null);
-  const noResultsTimeout = useRef(null);
 
   const { SearchSuggestionsData, requests, SearchResultData } = useSelector((state) => state.AnimeData);
   const loading=requests.suggestions.loading||requests.search.loading;
 
   const searchResult = SearchResultData?.data?.data?.animes;
+  const hasNextPage=SearchResultData?.data?.data?.hasNextPage===true;
   const [showResults, setShowResults] = useState(false);
   const [resultsLoading, setResultsLoading] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
@@ -80,7 +82,7 @@ export default function Search() {
     debounceTimeout.current = setTimeout(() => {
       performSearch(searchQuery);
     }, 1000);
-  }, [performSearch, source]);
+  }, [performSearch]);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -92,9 +94,6 @@ export default function Search() {
       if (debounceTimeout.current) {
         clearTimeout(debounceTimeout.current);
       }
-      if (noResultsTimeout.current) {
-        clearTimeout(noResultsTimeout.current);
-      }
     };
   }, [query, debouncedSearch]);
 
@@ -104,8 +103,11 @@ export default function Search() {
     }
   }, [loading, isSearching]);
 
+  useEffect(()=>()=>{requestVersion.current++;activeSearch.current=null;pendingPage.current=false;clearTimeout(debounceTimeout.current);},[]);
+
   const handleClear = useCallback(() => {
-    requestVersion.current++; setSourceError(null); setResultsLoading(false);
+    clearTimeout(debounceTimeout.current);
+    requestVersion.current++; activeSearch.current=null;pendingPage.current=false;setSourceError(null); setResultsLoading(false);
     setQuery('');
     setIsSearching(false);
     dispatch(clearSearchSuggestions());
@@ -114,7 +116,8 @@ export default function Search() {
   }, [dispatch]);
 
   const handleInputChange = useCallback((e) => {
-    requestVersion.current++; setSourceError(null); setResultsLoading(false);
+    clearTimeout(debounceTimeout.current);
+    requestVersion.current++; activeSearch.current=null;pendingPage.current=false;setSourceError(null); setResultsLoading(false);
     setQuery(e.target.value);
     setIsSearching(true);
     dispatch(clearSearchSuggestions());
@@ -122,30 +125,45 @@ export default function Search() {
     setShowResults(false);
   }, [dispatch]);
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && query.trim()) {
-      const fullQuery = query.trim();
-      const version = ++requestVersion.current;
-      clearTimeout(debounceTimeout.current);
-      dispatch(clearSearchSuggestions());
-      dispatch(clearSearchResult());
-      setSourceError(null);
-      setShowResults(false);
-      setResultsLoading(true);
-      dispatch(fetchSearchResults({ q: fullQuery, source, filters: source === 'tenrai' ? filters : {} })).then(action => {
-        if (version !== requestVersion.current) return;
-        setResultsLoading(false);
-        if (!action.payload?.success) {
-          setSourceError('Chưa tải được dữ liệu nguồn. Vui lòng thử lại sau.');
-          return;
-        }
-        setShowResults(true);
-      });
-    }
-  };
+  const requestPage=useCallback((session,page)=>{
+    if(pendingPage.current)return;
+    pendingPage.current=true;
+    setSourceError(null);setResultsLoading(true);
+    const version=requestVersion.current;
+    dispatch(fetchSearchResults({q:session.q,source:session.source,filters:session.filters,page})).then(action=>{
+      if(version!==requestVersion.current||activeSearch.current!==session)return;
+      pendingPage.current=false;setResultsLoading(false);
+      if(!action.payload?.success){
+        setSourceError(page>1?'Chưa tải thêm được kết quả. Vui lòng thử lại.':'Chưa tải được dữ liệu nguồn. Vui lòng thử lại sau.');
+        return;
+      }
+      session.page=page;
+      setShowResults(true);
+    });
+  },[dispatch]);
 
-  const handleSourceChange = e => {
+  const startSearch=useCallback((selectedFilters=filters)=>{
+    const q=query.trim();
+    if(!q)return;
     requestVersion.current++;
+    clearTimeout(debounceTimeout.current);
+    dispatch(clearSearchSuggestions());dispatch(clearSearchResult());
+    setIsSearching(false);setShowResults(false);
+    pendingPage.current=false;
+    const session={q,source,filters:source==='tenrai'?{...selectedFilters}:{},page:0};
+    activeSearch.current=session;
+    requestPage(session,1);
+  },[dispatch,filters,query,source,requestPage]);
+
+  const handleKeyDown = e => {
+    if(e.key==='Enter'&&query.trim()){e.preventDefault();startSearch();}
+  };
+  const loadMore=()=>{
+    const session=activeSearch.current;
+    if(session&&hasNextPage&&session.page>0&&!resultsLoading)requestPage(session,session.page+1);
+  };
+  const handleSourceChange = e => {
+    requestVersion.current++;activeSearch.current=null;pendingPage.current=false;
     clearTimeout(debounceTimeout.current);
     setSource(e.target.value);
     setSourceError(null); setShowResults(false); setResultsLoading(false); setShowFilter(false);
@@ -156,7 +174,8 @@ export default function Search() {
   const handleApplyFilter = useCallback((newFilters) => {
     setFilters(newFilters);
     setShowFilter(false);
-  }, []);
+    if(query.trim())startSearch(newFilters);
+  }, [query,startSearch]);
 
   const showDropdown = useMemo(
     () => query.trim().length > 0 && isInputFocused && !showResults,
@@ -166,7 +185,7 @@ export default function Search() {
   const showLoading = loading || isSearching;
 
   return (
-    <div className="min-h-screen bg-black text-white mt-10">
+    <div className="min-h-screen bg-black text-white mt-10" onBlur={e=>{if(!e.relatedTarget?.closest?.('[data-search-focus]'))setIsInputFocused(false);}}>
       {/* Professional Header Section */}
       <div className="relative overflow-hidden">
         {/* Subtle background pattern */}
@@ -197,19 +216,15 @@ export default function Search() {
           </div>
 
 
-          {
-            isInputFocused && (
-              <div className="max-w-2xl text-center mx-auto">
-                <div className="relative text-sm text-gray-500 font-light group">
-                <div>Nhấn Enter để xem đầy đủ kết quả</div>
-                </div>
-              </div>
-            )
-          }
+          <div className="max-w-2xl text-center mx-auto">
+            <div className={`relative text-sm text-gray-500 font-light group ${isInputFocused?'':'invisible'}`} aria-hidden={!isInputFocused}>
+              Nhấn Enter để xem đầy đủ kết quả
+            </div>
+          </div>
           {/* Professional Search Bar */}
           <div className="max-w-2xl mx-auto">
             
-            <div className="relative group">
+            <div className="relative group" data-search-focus>
               {/* Search Input Container */}
               <div className="relative">
                 <div className="absolute inset-0 bg-gray-900 backdrop-blur-sm rounded-2xl border-2 border-white/10 transition-all duration-300 group-focus-within:border-[#f47521]/50 "></div>
@@ -223,11 +238,11 @@ export default function Search() {
                     type="text"
                     className="w-full bg-transparent text-white placeholder-gray-400 text-lg font-medium px-12 py-4 rounded-2xl border-0 outline-none focus:ring-0"
                     placeholder="Tìm kiếm anime"
+                    aria-label="Tìm kiếm anime"
                     value={query}
                     onChange={handleInputChange}
                     onKeyDown={handleKeyDown}
                     onFocus={() => setIsInputFocused(true)}
-                    onBlur={() => setIsInputFocused(false)}
                     autoFocus
                   />
                   
@@ -245,6 +260,7 @@ export default function Search() {
                     <button
                       className="flex items-center gap-2 px-4 py-2 bg-[#f47521] hover:bg-[#ff6600] text-black rounded-xl font-medium transition-all duration-200 hover:shadow-lg"
                       onClick={handleOpenFilter}
+                      aria-label="Bộ lọc"
                       disabled={source === "animapper"}
                       title={source === "animapper" ? "Bộ lọc nâng cao chưa hỗ trợ trên AniMapper" : "Bộ lọc"}
                     >
@@ -259,25 +275,25 @@ export default function Search() {
         </div>
       </div>
 
-      {sourceError && <p role="alert" className="text-center text-orange-300 mt-4 px-4">{sourceError}</p>}
+      {sourceError && !(showResults&&hasNextPage) && <p role="alert" className="text-center text-orange-300 mt-4 px-4">{sourceError}</p>}
 
       {/* Filter Modal */}
       <AnimatePresence>
         {showFilter && (
-          <motion.div
+          <Motion.div
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             initial={{ scale: 1 }}
             animate={{ opacity: 1 }}
             exit={{ scale: 0.5, opacity: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <motion.div 
+            <Motion.div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               onClick={handleCloseFilter}
             />
 
             
-            <motion.div 
+            <Motion.div
               className="relative z-10 w-full flex justify-center"
               initial={{ scale: .5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -290,16 +306,16 @@ export default function Search() {
                 onApply={handleApplyFilter}
                 filters={filters}
               />
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
 
       {/* Search Suggestions Dropdown */}
       <AnimatePresence mode="wait">
         {showDropdown && !showResults && !resultsLoading && (showLoading || suggestions.length > 0) && (
-          <motion.div
-            key="search-dropdown"
+          <Motion.div
+            key="search-dropdown" data-search-focus
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -316,13 +332,15 @@ export default function Search() {
               ) : (
                 <div className="py-2">
                   {suggestions.map((suggestion, index) => (
-                    <motion.div
+                    <Motion.button
+                      type="button"
                       key={suggestion.id || suggestion.mal_id || index}
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.9 }}
+                      onPointerDown={e=>e.preventDefault()}
                       onClick={() => navigate(`/anime/${suggestion.id}`)}
-                      className="flex items-center gap-4 px-4 py-4 hover:bg-white/5 cursor-pointer transition-all duration-200 border-b border-white/5 last:border-b-0 group"
+                      className="w-full text-left flex items-center gap-4 px-4 py-4 hover:bg-white/5 cursor-pointer transition-all duration-200 border-b border-white/5 last:border-b-0 group"
                     >
                       {/* Anime Thumbnail */}
                       <div className="relative w-16 h-20 flex-shrink-0 overflow-hidden rounded-lg">
@@ -363,12 +381,12 @@ export default function Search() {
                           {suggestion.moreInfo[0]}
                         </div>
                       )}
-                    </motion.div>
+                    </Motion.button>
                   ))}
                 </div>
               )}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
 
@@ -399,22 +417,8 @@ export default function Search() {
                 <button
                   className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all duration-500 font-medium"
                   onClick={() => {
-                    setFilters({
-                      genres: '', type: '', sort: '', season: '', language: '', status: '', rated: '', start_date: '', score: '',
-                    });
-                    if (query.trim()) {
-                      const fullQuery = query.trim();
-                      dispatch(clearSearchResult());
-                      setShowResults(false);
-                      setResultsLoading(true);
-                      const version = ++requestVersion.current;
-                      dispatch(fetchSearchResults({ q: fullQuery, source })).then(action => {
-                        if (version !== requestVersion.current) return;
-                        setResultsLoading(false);
-                        if (!action.payload?.success) { setSourceError("Chưa tải được dữ liệu nguồn."); return; }
-                        setShowResults(true);
-                      });
-                    }
+                    const empty={genres:'',type:'',sort:'',season:'',language:'',status:'',rated:'',start_date:'',end_date:'',score:''};
+                    setFilters(empty);startSearch(empty);
                   }}
                 >
                   Xóa tất cả bộ lọc
@@ -449,11 +453,17 @@ export default function Search() {
           <div className="border-t border-white/10">
             <AnimeCards data={searchResult} />
           </div>
+          {hasNextPage&&<div className="flex flex-col items-center gap-2 pb-8">
+            {sourceError&&<p className="text-sm text-orange-300" role="status">{sourceError}</p>}
+            <button type="button" disabled={resultsLoading} onClick={loadMore} className="bg-gray-900 border border-[#f47521]/50 rounded-xl px-5 py-3 text-[#f47521] disabled:opacity-50">
+              {resultsLoading?'Đang tải…':sourceError?'Thử tải thêm':'Xem thêm'}
+            </button>
+          </div>}
         </div>
       )}
 
       {/* No Results State */}
-      {showResults && searchResult && searchResult.length === 0 && (
+      {showResults && searchResult && searchResult.length === 0 && !hasNextPage && (
         <div className="flex flex-col items-center justify-center pb-20 text-center">
           <MdOutlineSentimentDissatisfied className="text-6xl  mb-4 text-[#f47521]" />
           <h3 className="text-xl font-semibold text-[#f47521] mb-2">Không tìm thấy kết quả</h3>

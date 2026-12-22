@@ -5,7 +5,7 @@ const base=process.env.ANIVERSE_TEST_URL||'http://127.0.0.1:4183';
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
 const anime={mal_id:62435,title:'Fixture',rating:'PG-13',type:'TV',approved:true,episodes:12,synopsis:'Fixture',streaming:[{name:'Netflix',url:'https://www.netflix.com/title/123'},{name:'Bad',url:'https://netflix.example.invalid/watch/123'}]};
 const list=Array.from({length:20},(_,i)=>({...anime,mal_id:62435+i,title:'Anime '+i}));
-const isHome=u=>u.origin==='https://api.tenrai.org'&&!u.pathname.endsWith('/full')&&!u.searchParams.has('q')&&!u.searchParams.has('page');
+const isHome=u=>u.origin==='https://api.tenrai.org'&&['/v1/anime','/v1/top/anime','/v1/genres/anime'].includes(u.pathname)&&!u.searchParams.has('q')&&!u.searchParams.has('page');
 async function setup(width,held=false,refresh=null){
  const page=await browser.newPage({viewport:{width,height:850},hasTouch:width===390,isMobile:width===390});
  const calls=[],errors=[];let release;
@@ -73,7 +73,7 @@ try{
   {
    const {page:p,calls,errors}=await setup(width);
    await p.goto(base+'/search');
-   await p.getByRole('button',{name:'Bộ lọc'}).press('Enter'); // Avoid legacy autofocus/blur pointer reflow; exercise filter data, not Phase 5 UX.
+   await p.getByRole('button',{name:'Bộ lọc'}).click(); // Phase 5 preserves the target on input blur.
    await p.getByRole('heading',{name:'Bộ lọc tìm kiếm'}).waitFor();
    await delay(500);
    assert.equal(homeCount(calls),1);

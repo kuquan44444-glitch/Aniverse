@@ -8,13 +8,16 @@ if(typeof window!=='undefined'&&'scrollRestoration' in window.history)window.his
 
 export default function PageWrapper({children,navigationType:action}){
  const {pathname,key,state}=useLocation();
- const ref=useRef(null),previousPath=useRef(null),reduce=useReducedMotion(),isPresent=useIsPresent();
+ const ref=useRef(null),previousPath=useRef(null),previousKey=useRef(null),reduce=useReducedMotion(),isPresent=useIsPresent();
  useLayoutEffect(()=>{
    if(!isPresent)return;
    const keepScroll=action==='REPLACE'&&pathname.startsWith('/episodes/')&&previousPath.current===pathname&&state?.preservePlaybackScroll===true;
-   previousPath.current=pathname;
+   // The chat overlay keeps the underlying route key stable. Returning to
+   // the very same entry may change navigation type, not its scroll position.
+   const sameEntry=previousPath.current===pathname&&previousKey.current===key;
+   previousPath.current=pathname;previousKey.current=key;
    const target=action==='POP'?(positions.get(key)||0):0;
-   let restoring=target>0,observer,timer,frame;
+   let restoring=target>0&&!sameEntry,observer,timer,frame;
    const save=()=>{if(!restoring){positions.set(key,window.scrollY);if(positions.size>100)positions.delete(positions.keys().next().value);}};
    const finish=()=>{restoring=false;observer?.disconnect();clearTimeout(timer);save();};
    const restore=()=>{
@@ -23,7 +26,7 @@ export default function PageWrapper({children,navigationType:action}){
      if(max>=target-2){window.scrollTo(0,target);finish();}
    };
    const stop=()=>{if(restoring)finish();};
-   if(!keepScroll)window.scrollTo(0,0);
+   if(!keepScroll&&!sameEntry)window.scrollTo(0,0);
    else save();
    if(restoring){
      observer=new ResizeObserver(restore);observer.observe(document.body);

@@ -3,7 +3,7 @@ import { viMessage } from '../i18n/vi.js';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { 
   FaRobot, 
   FaUser, 
@@ -17,21 +17,18 @@ import {
 } from 'react-icons/fa';
 import { 
   sendChatMessage, 
-  addUserMessage, 
   clearMessages, 
   clearChatHistory,
   finishTyping,
   selectMessages, 
   selectChatLoading, 
   selectChatError, 
-  selectIsTyping ,
-  fetchChatHistory
+  selectIsTyping
 } from '../redux/apifetch/aiChatSlice';
 import { selectUser } from '../redux/apifetch/AuthSlicer';
 import { setShowAuthModel } from '../redux/apifetch/uiSlice';
 import { useToast } from './Toast';
 import formgirl from '../assets/formgirl.webp'
-import aigirl from '../assets/aigirl.webp'
 
 export default function AiChat({ isOpen, onClose }) {
   const dispatch = useDispatch();
@@ -164,13 +161,6 @@ export default function AiChat({ isOpen, onClose }) {
     setTypingMessageId(null);
     setTypingContent('');
     dispatch(finishTyping(messageId));
-  };
-
-  const formatTime = (timestamp) => {
-    return new Date(timestamp).toLocaleTimeString('vi-VN', {
-      hour: '2-digit', 
-      minute: '2-digit' 
-    });
   };
 
   const formatDateTime = (timestamp) => {
@@ -395,14 +385,14 @@ export default function AiChat({ isOpen, onClose }) {
         onClick={onClose}
       >
       
-        <motion.div 
+        <Motion.div
           className="fixed inset-0 bg-black/50 backdrop-blur-[3px]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         />
         
-        <motion.div
+        <Motion.div
           className="relative w-full md:w-2/3 xl:w-1/2 h-full bg-gray-900/65 backdrop-blur-md border border-gray-700/50 shadow-2xl overflow-hidden flex flex-col"
           initial={{ 
             // y: '100%', 
@@ -443,14 +433,14 @@ export default function AiChat({ isOpen, onClose }) {
               <button
                 onClick={handleClearChat}
                 className="p-2 text-gray-400 hover:text-[#f47521] transition-colors duration-300"
-                title="Xóa cuộc trò chuyện"
+                title="Xóa cuộc trò chuyện" aria-label="Xóa cuộc trò chuyện"
               >
                 <FaTrash size={14} />
               </button>
               <button
                 onClick={onClose}
                 className="p-2 text-gray-400 hover:text-red-400 transition-colors duration-300"
-                title="Đóng"
+                title="Đóng" aria-label="Đóng"
               >
                 <FaTimes size={14} />
               </button>
@@ -494,7 +484,7 @@ export default function AiChat({ isOpen, onClose }) {
                 ) : (
                   <>
                     {messages.map((msg, index) => (
-                      <motion.div
+                      <Motion.div
                         key={msg.id}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -564,12 +554,12 @@ export default function AiChat({ isOpen, onClose }) {
                             <img src={user?.avatar} alt="" />
                           </div>
                         )}
-                      </motion.div>
+                      </Motion.div>
                     ))}
                     
                     {/* Typing Indicator */}
                     {isTyping && (
-                      <motion.div
+                      <Motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         className="flex gap-3 justify-start"
@@ -583,7 +573,7 @@ export default function AiChat({ isOpen, onClose }) {
                             <span className="text-sm text-gray-400">Ani-Bot đang trả lời...</span>
                           </div>
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     )}
                     
                     <div ref={messagesEndRef} />
@@ -623,7 +613,7 @@ export default function AiChat({ isOpen, onClose }) {
                   </button>
                 </div>
               </form>
-        </motion.div>
+        </Motion.div>
       </div>
     </AnimatePresence>
   );

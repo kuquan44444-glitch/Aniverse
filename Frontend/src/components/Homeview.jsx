@@ -263,7 +263,7 @@ export default function Homeview({AnimeData, loading, onRetry}) {
               </button>
 
               <button 
-                title="Thêm vào xem sau"
+                title="Thêm vào xem sau" aria-label="Thêm vào xem sau"
                onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddToWatchlist(currentSlide); }}
                 className="group flex items-center gap-2 bg-transparent border border-[#f47521] text-[#f47521] hover:text-black px-3 py-2 rounded-lg text-sm transition-all duration-500 hover:bg-[#ff6600]"
               >
@@ -272,7 +272,7 @@ export default function Homeview({AnimeData, loading, onRetry}) {
               </button>
 
               <button 
-               title="Thêm vào yêu thích"
+               title="Thêm vào yêu thích" aria-label="Thêm vào yêu thích"
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddToFavorites(currentSlide); }}
                 className="group flex items-center justify-center h-9 w-9 bg-transparent border border-[#f47521] text-[#f47521] rounded-lg transition-all duration-500 hover:bg-[#ff6600] hover:text-black"
               >
@@ -286,6 +286,8 @@ export default function Homeview({AnimeData, loading, onRetry}) {
                 <button
                   key={index}
                   onClick={() => goToSlide(index)}
+                  aria-label={`Chuyển đến phim nổi bật ${index+1}: ${slides[index]?.name||""}`}
+                  aria-current={index===currentIndex?"true":undefined}
                   className="group relative"
                 >
                   <div

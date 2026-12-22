@@ -26,3 +26,22 @@ test('Pages Worker home and detail keep public metadata envelope and partial cac
   assert.equal(calls.length,11);
  }finally{globalThis.fetch=oldFetch;if(oldCaches===undefined)delete globalThis.caches;else globalThis.caches=oldCaches;}
 });
+
+test('Pages Worker search page forwards filters and validated page, detail relations remain compatible',async()=>{
+ const oldFetch=globalThis.fetch,oldCaches=globalThis.caches;
+ const calls=[];
+ const record={mal_id:62435,title:'Fixture',type:'TV',rating:'PG-13',approved:true,episodes:12,relations:[{entry:[{type:'anime',mal_id:63347,name:'Related'}]}]};
+ globalThis.fetch=async url=>{calls.push(new URL(url));return Response.json({data:new URL(url).pathname.endsWith('/full')?record:[record],pagination:{has_next_page:true}});};
+ globalThis.caches={default:{match:async()=>undefined,put:async()=>{}}};
+ try{
+  const req=path=>new Request('https://animevn.pages.dev'+path);
+  const ctx={waitUntil:()=>{}};
+  const result=await worker.fetch(req('/api/anime/tenrai/search?q=test&page=2&type=TV'),{},ctx);
+  assert.equal(result.status,200);assert.equal((await result.json()).data.data.hasNextPage,true);
+  assert.equal(calls[0].searchParams.get('page'),'2');assert.equal(calls[0].searchParams.get('type'),'tv');
+  assert.equal((await worker.fetch(req('/api/anime/tenrai/search?q=test&page=0'),{},ctx)).status,400);
+  const detail=await worker.fetch(req('/api/anime/animedata/tenrai-62435'),{},ctx);
+  assert.equal(detail.status,200);assert.deepEqual((await detail.json()).data.data.relatedAnimes.map(x=>x.id),['tenrai-63347']);
+  assert.ok(calls.at(-1).searchParams.has('sfw-strict'));
+ }finally{globalThis.fetch=oldFetch;if(oldCaches===undefined)delete globalThis.caches;else globalThis.caches=oldCaches;}
+});

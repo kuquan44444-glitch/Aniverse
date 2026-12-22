@@ -111,12 +111,17 @@ export const fetchSearchSuggestions = createAsyncThunk(
 
 export const fetchSearchResults = createAsyncThunk(
   'AnimeData/fetchSearchResults',
-  async ({ q, source, filters = {} }) => {
-    if (source !== "animapper") return wrapCatalog(tenraiBrowser.search(q, filters));
+  async ({ q, source, filters = {}, page = 1 }) => {
+    if (source !== "animapper") return wrapCatalog(tenraiBrowser.search(q, filters, 20, page));
     const response = await axios.get(`${backendUrl}/api/anime/animapper/search`, { params: { q } }); return response.data;
   }
 );
 
+
+export const fetchAnimeRecommendations = createAsyncThunk(
+  'AnimeData/fetchAnimeRecommendations',
+  async id => ({id,animes:await tenraiBrowser.recommendations(id)})
+);
 
 // Helper functions for localStorage
 const saveEpisodeImageToStorage = (image) => {
@@ -155,7 +160,8 @@ const groups = [
   [fetchGenreAnimeData,'GenreAnimeData','genre',true],
   [fetchProducerAnimeData,'ProducerAnimeData','producer',true],
   [fetchSearchSuggestions,'SearchSuggestionsData','suggestions'],
-  [fetchSearchResults,'SearchResultData','search'],
+  [fetchSearchResults,'SearchResultData','search',true],
+  [fetchAnimeRecommendations,'RecommendationsData','recommendations'],
   [fetchEpisodesData,'EpisodesData','episodes'],
   [fetchEpisodesServerData,'EpisodesServerData','servers'],
   [fetchEpisodesStreamLink,'EpisodeStreamLinks','stream'],
@@ -179,6 +185,7 @@ const GetanimeDataSlice=createSlice({
     loadEpisodeImageFromStorage:state=>{const stored=getEpisodeImageFromStorage();if(stored)state.EpisodeImage=stored;},
     clearSearchSuggestions:state=>clearRequest(state,'SearchSuggestionsData','suggestions'),
     clearSearchResult:state=>clearRequest(state,'SearchResultData','search'),
+    clearRecommendations:state=>clearRequest(state,'RecommendationsData','recommendations'),
     clearCategoryData:state=>clearRequest(state,'CategoryAnimeData','category'),
     clearGenreData:state=>clearRequest(state,'GenreAnimeData','genre'),
     clearProducerData:state=>clearRequest(state,'ProducerAnimeData','producer'),
@@ -197,12 +204,12 @@ const GetanimeDataSlice=createSlice({
     for(const [thunk,field,group,paginated] of groups){
       builder.addCase(thunk.pending,(state,action)=>{
         state.requests[group]={loading:true,error:null,id:action.meta.requestId};
-        if(group==='detail'||(paginated&&action.meta.arg.page===1))state[field]=null;
+        if(group==='detail'||group==='recommendations'||(paginated&&(action.meta.arg.page??1)===1))state[field]=null;
       }).addCase(thunk.fulfilled,(state,action)=>{
         if(state.requests[group].id!==action.meta.requestId)return;
         state.requests[group]=requestStatus();
-        if(paginated&&action.meta.arg.page>1){
-          const prev=state[field]?.data?.data?.animes||[];
+        if(paginated&&(action.meta.arg.page>1||group==='search')&&Array.isArray(action.payload?.data?.data?.animes)){
+          const prev=action.meta.arg.page>1?(state[field]?.data?.data?.animes||[]):[];
           const next=action.payload.data?.data?.animes||[];
           state[field]={...action.payload,data:{...action.payload.data,data:{...action.payload.data.data,animes:[...new Map([...prev,...next].map(item=>[item.id,item])).values()]}}};
         }else state[field]=action.payload;
@@ -215,5 +222,5 @@ const GetanimeDataSlice=createSlice({
     }
   }
 });
-export const {setEpisodeImage,clearEpisodeImage,loadEpisodeImageFromStorage,clearSearchSuggestions,clearSearchResult,clearCategoryData,clearGenreData,clearProducerData}=GetanimeDataSlice.actions;
+export const {setEpisodeImage,clearEpisodeImage,loadEpisodeImageFromStorage,clearSearchSuggestions,clearSearchResult,clearRecommendations,clearCategoryData,clearGenreData,clearProducerData}=GetanimeDataSlice.actions;
 export default GetanimeDataSlice.reducer;

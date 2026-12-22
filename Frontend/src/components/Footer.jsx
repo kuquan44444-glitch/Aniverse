@@ -1,9 +1,10 @@
 import { viLabel } from '../i18n/vi.js';
-import React from 'react';
 import { FaDiscord, FaGithub, FaTwitter, FaInstagram } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.png';
 
+// Owner requested these sections stay hidden until real destinations are supplied.
+const footerVisibility={social:false,legal:false};
 const footerLinks = [
   {
     title: 'Discover',
@@ -64,31 +65,29 @@ export default function Footer() {
         {/* Social Links and Copyright */}
         <div className="border-t border-gray-800 pt-8 mt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
-            <div className="flex space-x-6 mb-4 md:mb-0">
-              <a href="https://discord.com/channels/@phero0127" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
+            {footerVisibility.social&&<div className="flex space-x-6 mb-4 md:mb-0">
+              <a href="https://discord.com/channels/@phero0127" aria-label="Discord của tác giả gốc" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
                 <FaDiscord size={20} />
               </a>
-              <a href="https://x.com/phero_19" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
+              <a href="https://x.com/phero_19" aria-label="X của tác giả gốc" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
                 <FaTwitter size={20} />
               </a>
-              <a href="https://www.instagram.com/ig_phero.19" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
+              <a href="https://www.instagram.com/ig_phero.19" aria-label="Instagram của tác giả gốc" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
                 <FaInstagram size={20} />
               </a>
-              <a href="https://github.com/phero20" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
+              <a href="https://github.com/phero20" aria-label="GitHub của tác giả gốc" target='/' className="text-gray-400 hover:text-[#f47521] transition-colors">
                 <FaGithub size={20} />
               </a>
-            </div>
-            <div className="text-center md:text-right">
+            </div>}
+            <div className="text-center md:text-right md:ml-auto">
               <p className="text-sm">
                 &copy; {new Date().getFullYear()} Aniverse. Bảo lưu mọi quyền.
               </p>
-              <div className="flex items-center justify-center md:justify-end space-x-4 mt-2 text-xs">
-                <a href="#" className="hover:text-[#f47521] transition-colors">Điều khoản</a>
-                <span className="text-gray-600">•</span>
-                <a href="#" className="hover:text-[#f47521] transition-colors">Quyền riêng tư</a>
-                <span className="text-gray-600">•</span>
-                <a href="#" className="hover:text-[#f47521] transition-colors">Hướng dẫn</a>
-              </div>
+              {footerVisibility.legal&&<div className="flex items-center justify-center md:justify-end space-x-4 mt-2 text-xs">
+                <span>Điều khoản</span><span className="text-gray-600">•</span>
+                <span>Quyền riêng tư</span><span className="text-gray-600">•</span>
+                <span>Hướng dẫn</span>
+              </div>}
             </div>
           </div>
         </div>

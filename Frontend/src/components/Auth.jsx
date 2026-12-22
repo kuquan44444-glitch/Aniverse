@@ -2,7 +2,7 @@ import { viMessage } from '../i18n/vi.js';
 // Auth.jsx
 import React, { useState, useEffect } from 'react';
 import { FaEye, FaEyeSlash, FaUser, FaEnvelope, FaLock, FaGoogle, FaTimes } from 'react-icons/fa';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { signInUser, signupUser, selectAuthLoading, selectAuthError, clearError, setUser, setError } from '../redux/apifetch/AuthSlicer';
 import LoadingAnimation from './LoadingAnimation';
@@ -75,7 +75,7 @@ export default function Auth({ onClose, showGreeting, setShowGreeting }) {
         <Greeting greetMessage={greetMessage} />
       ) : (
         <div className="flex items-center justify-center p-4 relative">
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 50 }}
@@ -92,7 +92,7 @@ export default function Auth({ onClose, showGreeting, setShowGreeting }) {
               </div>
               <div className="bg-gray-950 backdrop-blur-sm border border-[#f47521]/50 rounded-2xl shadow-2xl p-6 relative">
                 {onClose && (
-                  <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors z-10">
+                  <button onClick={onClose} aria-label="Đóng đăng nhập" className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors z-10">
                     <FaTimes size={20} />
                   </button>
                 )}
@@ -104,26 +104,26 @@ export default function Auth({ onClose, showGreeting, setShowGreeting }) {
 
                 <AnimatePresence>
                   {error && (
-                    <motion.div
+                    <Motion.div
                       initial={{ opacity: 0, y: -10, height: 0 }}
                       animate={{ opacity: 1, y: 0, height: "auto" }}
                       exit={{ opacity: 0, y: -10, height: 0 }}
                       className="mb-4 bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-red-400 text-sm"
                     >
                       {viMessage(error)}
-                    </motion.div>
+                    </Motion.div>
                   )}
                 </AnimatePresence>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <AnimatePresence>
                     {!isLogin && (
-                      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                      <Motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
                         <div className="relative">
                           <FaUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                           <input type="text" name="username" value={formData.username} onChange={handleInputChange} placeholder="Tên người dùng" className="w-full bg-slate-900 border border-gray-600 focus:border-[#f47521] text-white py-3 pl-10 pr-4 rounded-lg focus:outline-none transition-colors" required={!isLogin} />
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     )}
                   </AnimatePresence>
 
@@ -135,14 +135,14 @@ export default function Auth({ onClose, showGreeting, setShowGreeting }) {
                   <div className="relative">
                     <FaLock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input type={showPassword ? 'text' : 'password'} name="password" value={formData.password} onChange={handleInputChange} placeholder="Mật khẩu" className="w-full bg-slate-900 border border-gray-600 focus:border-[#f47521] text-white py-3 pl-10 pr-12 rounded-lg focus:outline-none transition-colors" required />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#f47521] p-2">
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword?"Ẩn mật khẩu":"Hiện mật khẩu"} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#f47521] p-2">
                       {showPassword ? <FaEyeSlash /> : <FaEye />}
                     </button>
                   </div>
 
-                  <motion.button whileTap={{ scale: 0.98 }} type="submit" disabled={loading} className="w-full bg-[#f47521] text-black font-bold py-3 px-4 rounded-lg transition-all shadow-lg hover:shadow-xl disabled:opacity-50 flex items-center justify-center min-h-[52px] hover:bg-[#ff6600]">
+                  <Motion.button whileTap={{ scale: 0.98 }} type="submit" disabled={loading} className="w-full bg-[#f47521] text-black font-bold py-3 px-4 rounded-lg transition-all shadow-lg hover:shadow-xl disabled:opacity-50 flex items-center justify-center min-h-[52px] hover:bg-[#ff6600]">
                     {loading ? <LoadingAnimation size={10} /> : (isLogin ? "Đăng nhập" : "Tạo tài khoản")}
-                  </motion.button>
+                  </Motion.button>
                 </form>
 
                 <div className="text-center mt-6">
@@ -155,7 +155,7 @@ export default function Auth({ onClose, showGreeting, setShowGreeting }) {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         </div>
       )}
     </>

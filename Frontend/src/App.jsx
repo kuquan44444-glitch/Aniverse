@@ -1,6 +1,6 @@
 // AOS removed
 import { useEffect, useLayoutEffect, useState, lazy, Suspense } from 'react';
-import { Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate, useNavigationType, useParams, Link } from 'react-router-dom';
 import './App.css';
 const Category=lazy(()=>import('./pages/Category'));
 const Genre=lazy(()=>import('./pages/Genre'));
@@ -39,8 +39,13 @@ function App() {
     const dispatch = useDispatch();
     const location = useLocation();
     const navigationType=useNavigationType();
-    const [isChatOpen, setIsChatOpen] = useState(false);
-    const [chatActivated, setChatActivated] = useState(false);
+    const navigate=useNavigate();
+    const isChatOpen=location.state?.animevnChat===true;
+    // Keep the page entry stable while the overlay owns a separate history entry.
+    const chatRoute=isChatOpen?location.state?.animevnChatRoute:null;
+    const routeLocation=chatRoute?{...location,key:chatRoute.key,state:chatRoute.state}:location;
+    const routeNavigationType=chatRoute?.action||navigationType;
+    const [chatActivated, setChatActivated] = useState(isChatOpen);
     const [sparkleActivated, setSparkleActivated] = useState(false);
     const [showGreeting, setShowGreeting] = useState(true);
     const user = useSelector(selectUser);
@@ -52,6 +57,7 @@ function App() {
     
 
 
+    useEffect(()=>{if(isChatOpen)setChatActivated(true);},[isChatOpen]);
     const chatToken=user?.token;
     useLayoutEffect(()=>{dispatch(resetChatSession());},[chatToken,dispatch]);
     useEffect(()=>{
@@ -78,27 +84,23 @@ function App() {
         return()=>{cancel();document.removeEventListener('visibilitychange',schedule);reduce.removeEventListener?.('change',schedule);};
     },[sparkleActivated]);
 
-    useEffect(() => {
-        const handleBackButton = (event) => {
-            if (isChatOpen) {
-                event.preventDefault();
-                window.history.pushState(null, '');
-                setIsChatOpen(false);
-            }
-        };
-
-        window.addEventListener('popstate', handleBackButton);
-        
-        // Handle initial state
-        if (isChatOpen) {
-            window.history.pushState({ chat: true }, '');
+    // One real Router history entry for an open chat. Back closes it and
+    // Forward can reopen it; closing never appends an extra history entry.
+    const openChat=()=>{
+        if(isChatOpen)return;
+        setChatActivated(true);
+        navigate({pathname:location.pathname,search:location.search,hash:location.hash},{
+            state:{...location.state,animevnChat:true,animevnChatRoute:{key:location.key,state:location.state,action:navigationType}}
+        });
+    };
+    const closeChat=()=>{
+        if(!isChatOpen)return;
+        if(window.history.state?.idx>0)navigate(-1);
+        else {
+            const state={...location.state};delete state.animevnChat;delete state.animevnChatRoute;
+            navigate({pathname:location.pathname,search:location.search,hash:location.hash},{replace:true,state});
         }
-        
-        return () => {
-            window.removeEventListener('popstate', handleBackButton);
-        };
-    }, [isChatOpen]);
-
+    };
 
     // Control greeting visibility
     useEffect(() => {
@@ -149,42 +151,50 @@ function App() {
             <ToastContainer />
             <Navbar />
             <AnimatePresence mode="wait">
-                <Routes location={location}
+                <Routes location={routeLocation}
                     key={
                         location.pathname
                     }>
                     <Route path="/"
                         element={
-                            <PageWrapper navigationType={navigationType}><Home navigationType={navigationType} /></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Home navigationType={routeNavigationType} /></PageWrapper>
                         } />
                     <Route path="/category/:name"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Category /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Suspense fallback={routeFallback}><Category /></Suspense></PageWrapper>
                         } />
                     <Route path="/genre/:name"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Genre /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Suspense fallback={routeFallback}><Genre /></Suspense></PageWrapper>
                         } />
                     <Route path="/anime/:id"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Anime navigationType={navigationType} /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Suspense fallback={routeFallback}><Anime navigationType={routeNavigationType} /></Suspense></PageWrapper>
                         } />
                     <Route path="/producer/:name"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Producer /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Suspense fallback={routeFallback}><Producer /></Suspense></PageWrapper>
                         } />
                     <Route  path="/episodes/:id/:name?/:server?/:category?/:episodeId?"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><WatchRoute /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Suspense fallback={routeFallback}><WatchRoute /></Suspense></PageWrapper>
                         } />
                     <Route path="/search"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Search /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Suspense fallback={routeFallback}><Search /></Suspense></PageWrapper>
                         } />
                     <Route path="/profile"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Profile /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={routeNavigationType}><Suspense fallback={routeFallback}><Profile /></Suspense></PageWrapper>
                         } />
+                    <Route path="*" element={<PageWrapper navigationType={routeNavigationType}>
+                        <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center gap-4 px-5 text-center">
+                            <h1 className="text-5xl font-bold text-[#f47521]">404</h1>
+                            <p>Không tìm thấy trang này.</p>
+                            <Link to="/" className="bg-[#f47521] text-black font-bold rounded-xl px-4 py-3">Về trang chủ</Link>
+                        </div>
+                    </PageWrapper>}/>
+
                 </Routes>
             </AnimatePresence>
             <Footer />
@@ -192,11 +202,8 @@ function App() {
             <div className="fixed bottom-4 right-0 lg:right-10 z-40">
                 <div className="relative group transform hover:-translate-y-2 transition-transform duration-700">
                     <button
-                        onClick={() => {
-                            window.history.pushState({ chat: true }, '');
-                            setChatActivated(true);
-                            setIsChatOpen(true);
-                        }}
+                        onClick={openChat}
+                        aria-label="Trợ lý trò chuyện AI"
                         className="relative w-12 lg:w-16 flex items-center justify-center hover:scale-105 transition-all duration-700"
                         title="Trợ lý trò chuyện AI"
                     >
@@ -229,8 +236,8 @@ function App() {
             </div>
 
 
-            {chatActivated&&<Suspense fallback={isChatOpen?<div className="fixed bottom-24 right-4 z-50 bg-gray-900/80 rounded-xl p-3 text-sm text-gray-200" role="status">Đang tải trợ lý AI… <button className="text-[#f47521] ml-2" onClick={()=>setIsChatOpen(false)}>Đóng</button></div>:null}>
-                <AiChat key={user?.id||user?._id||user?.username||'guest'} isOpen={isChatOpen} onClose={()=>setIsChatOpen(false)}/>
+            {(chatActivated||isChatOpen)&&<Suspense fallback={isChatOpen?<div className="fixed bottom-24 right-4 z-50 bg-gray-900/80 rounded-xl p-3 text-sm text-gray-200" role="status">Đang tải trợ lý AI… <button className="text-[#f47521] ml-2" onClick={closeChat}>Đóng</button></div>:null}>
+                <AiChat key={user?.id||user?._id||user?.username||'guest'} isOpen={isChatOpen} onClose={closeChat}/>
             </Suspense>}
 
         </>
