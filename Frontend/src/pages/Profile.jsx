@@ -27,6 +27,7 @@ import {
   FaHistory,
 } from "react-icons/fa";
 import AnimeCards from "../components/AnimeCards";
+import AccountAvatar from "../components/AccountAvatar";
 import ToastContainer, { showToast } from "../components/Toast";
 import LoadingAnimation from "../components/LoadingAnimation";
 import formgirl from "../assets/formgirl.webp";
@@ -218,9 +219,9 @@ export default function Profile() {
         {/* Profile Background Banner with User's Avatar */}
         <div className="relative w-full h-48 md:h-64 bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 overflow-hidden">
           <div className="absolute inset-0 bg-black/40">
-            {user?.avatar && (
-              <img
-                src={user?.avatar}
+            {user && (
+              <AccountAvatar
+                user={user}
                 alt="Ảnh nền hồ sơ"
                 className="w-full h-full object-cover opacity-60"
               />
@@ -234,9 +235,9 @@ export default function Profile() {
             <div className="relative flex flex-col items-center md:flex-row md:items-end -mt-16 md:-mt-20">
               <div className="relative flex-shrink-0">
                 <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-gray-800 border-4 border-black overflow-hidden flex items-center justify-center">
-                  {user?.avatar ? (
-                    <img
-                      src={user?.avatar}
+                  {user ? (
+                    <AccountAvatar
+                      user={user}
                       alt="Ảnh đại diện"
                       className="w-full h-full object-cover"
                     />

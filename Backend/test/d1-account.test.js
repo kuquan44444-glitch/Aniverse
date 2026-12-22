@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { handleD1Api } from '../services/d1-account.js';
+import { ACCOUNT_AVATARS,accountAvatar } from '../services/account-avatar.js';
 
 function setup() {
  const sqlite=new DatabaseSync(':memory:');
@@ -84,4 +85,25 @@ test('OpenRouter uses authenticated free router only; saves owner-scoped message
   assert.equal((await call('DELETE','/api/ai/history',undefined,u.token)).status,200);
   assert.equal((await call('GET','/api/ai/history',undefined,u.token)).body.messages.length,0);
  }finally{globalThis.fetch=previous;}
+});
+
+test('restores original stable avatar for new and existing D1 accounts',async()=>{
+ const {call,signup,sqlite}=setup();
+ const a=(await signup('Avatar','avatar@example.test')).body.data;
+ assert.ok(ACCOUNT_AVATARS.includes(a.avatar));
+ assert.equal(sqlite.prepare('SELECT avatar FROM accounts WHERE id=?').get(a.userId).avatar,a.avatar);
+ const login=()=>call('POST','/api/auth/signin',{email:'avatar@example.test',password:'strongTest123!'});
+ assert.equal((await login()).body.data.avatar,a.avatar);
+ // Existing records may still contain the old generic poster; resolve safely
+ // on every response, without changing the account or invalidating its token.
+ sqlite.prepare('UPDATE accounts SET avatar=? WHERE id=?').run('/anime-placeholder.svg',a.userId);
+ assert.equal((await login()).body.data.avatar,a.avatar);
+ assert.equal((await call('GET','/api/auth/profile',undefined,a.token)).body.data.avatar,a.avatar);
+ assert.equal((await call('PUT','/api/auth/update',{username:'Avatar Updated'},a.token)).body.data.avatar,a.avatar);
+ assert.equal(sqlite.prepare('SELECT avatar FROM accounts WHERE id=?').get(a.userId).avatar,'/anime-placeholder.svg');
+ const custom='https://example.test/avatar.png';
+ sqlite.prepare('UPDATE accounts SET avatar=? WHERE id=?').run(custom,a.userId);
+ assert.equal((await login()).body.data.avatar,custom);
+ assert.equal(accountAvatar(a.userId,'javascript:alert(1)'),a.avatar);
+ assert.equal(accountAvatar(undefined,''),'/account-avatar-default.svg');
 });

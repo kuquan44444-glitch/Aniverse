@@ -15,6 +15,7 @@ import { NavLink, useNavigate, useLocation ,Link} from "react-router-dom";
 import { selectUser } from "../redux/apifetch/AuthSlicer";
 import { setShowAuthModel } from "../redux/apifetch/uiSlice";
 import Auth from "./Auth";
+import AccountAvatar from "./AccountAvatar";
 import logo from "../assets/logo.png";
 
 export default function Navbar() {
@@ -404,8 +405,8 @@ export default function Navbar() {
                     isActive ? 'ring-2 ring-[#f47521]' : 'hover:ring-2 hover:ring-[#ff6600]'
                   }`}
                 >
-                  <img 
-                    src={user.avatar} 
+                  <AccountAvatar
+                    user={user}
                     className="w-8 h-8 rounded-full object-cover" 
                     alt="Hồ sơ"
                   />

@@ -1,4 +1,5 @@
 // Cloudflare Pages/Workers account API. Existing MongoDB data is not copied or modified.
+import {accountAvatar} from "./account-avatar.js";
 const encoder=new TextEncoder(), decoder=new TextDecoder();
 const KDF_ITERATIONS=100000;
 const TOKEN_SECONDS=24*60*60;
@@ -80,7 +81,7 @@ async function userFromRequest(req,env,db){
  if(!user)throw error(401,'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
  return user;
 }
-const publicUser=u=>({userId:u.id,username:u.username,email:u.email,avatar:u.avatar});
+const publicUser=u=>({userId:u.id,username:u.username,email:u.email,avatar:accountAvatar(u.id,u.avatar)});
 async function authResponse(env,user,status=200){return json({success:true,data:{...publicUser(user),token:await issueToken(env.AUTH_SECRET,user)}},status);}
 async function limit(db,env,scope,identity,max,bucketSeconds=600){
  const key=b64(await hmac(env.AUTH_SECRET,'animevn:rate:'+scope+':'+identity)), bucket=Math.floor(now()/1000/bucketSeconds);
@@ -117,15 +118,15 @@ async function handleAuth(req,env,db,path,method){
   await limit(db,env,signup?'signup-email':'login-email',email,signup?5:10);
   if(signup){
    const username=normalizeUsername(b.username),password=checkPassword(b.password);
-   const id=random(),t=now(),passwordHash=await hashPassword(env.AUTH_SECRET,password);
+   const id=random(),t=now(),passwordHash=await hashPassword(env.AUTH_SECRET,password),avatar=accountAvatar(id);
    try{
-    await run(db,'INSERT INTO accounts(id,username,username_key,email,password_hash,avatar,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',id,username,username.toLowerCase(),email,passwordHash,'/anime-placeholder.svg',t,t);
+    await run(db,'INSERT INTO accounts(id,username,username_key,email,password_hash,avatar,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',id,username,username.toLowerCase(),email,passwordHash,avatar,t,t);
    }catch(e){
     const exists=await first(db,'SELECT email,username_key FROM accounts WHERE email=? OR username_key=?',email,username.toLowerCase());
     if(exists)throw error(409,exists.email===email?'Email đã được đăng ký.':'Username is already taken. Please choose a different username.');
     throw e;
    }
-   return authResponse(env,{id,username,email,avatar:'/anime-placeholder.svg',token_version:1},201);
+   return authResponse(env,{id,username,email,avatar,token_version:1},201);
   }
   const password=checkPassword(b.password,1),u=await first(db,'SELECT * FROM accounts WHERE email=?',email);
   // Unknown users still run the KDF to avoid an obvious timing distinction.
