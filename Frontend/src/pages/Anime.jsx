@@ -1,19 +1,20 @@
-import React, {useEffect} from 'react'
+import {useEffect} from 'react'
 import {useSelector, useDispatch} from 'react-redux';
 import {fetchCardAnimeData} from '../redux/apifetch/GetanimeDataSlice';
 import {useParams} from 'react-router-dom';
 import Season from '../components/Season';
-import {verifiedEpisodes} from '../../../Backend/services/official-episode-catalog.js';
+import {useOfficialCatalog} from '../hooks/useOfficialCatalog.js';
 import MoreInfo from '../components/MoreInfo';
 import AnimeCards from '../components/AnimeCards'
 import LoadingAnimation from '../components/LoadingAnimation';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 
-export default function Anime({navigationType}) {
+export default function Anime() {
     const dispatch = useDispatch();
     const {id} = useParams();
-    const available=verifiedEpisodes(id).length>0;
+    const official = useOfficialCatalog(id);
+    const available=official.episodes.length>0;
     useEffect(() => {
         dispatch(fetchCardAnimeData(id));
     }, [dispatch, id]);
@@ -43,20 +44,20 @@ export default function Anime({navigationType}) {
 
     return (
         <div className='w-full overflow-hidden'>
-            <motion.div 
+            <Motion.div
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: .6}}
             >
-                <Season data={data} hasEmbeddedEpisodes={available}/>
-            </motion.div>
+                <Season data={data} hasEmbeddedEpisodes={available} official={official.series ? official : null}/>
+            </Motion.div>
            
           
             <MoreInfo data={data}/>
            
-            <motion.div 
+            <Motion.div
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
@@ -65,9 +66,9 @@ export default function Anime({navigationType}) {
               className='mt-10'
             >
                 <AnimeCards data={relatedAnimes} name={"Liên quan"} scroll={true}  />
-            </motion.div>
+            </Motion.div>
 
-            <motion.div 
+            <Motion.div
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
@@ -76,7 +77,7 @@ export default function Anime({navigationType}) {
               className='mt-5'
             >
                 <AnimeCards data={recommendedAnimes} name={"Đề xuất"} scroll={true}  />
-            </motion.div>
+            </Motion.div>
         </div>
     )
 }

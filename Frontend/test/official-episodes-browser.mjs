@@ -10,6 +10,8 @@ try{for(const width of [390,1365]){
   const u=new URL(route.request().url());
   if(u.origin==='https://api.tenrai.org'){const data=u.pathname.endsWith('/full')?{...anime,mal_id:parseInt(u.pathname.split('/')[3]),episodes:getOfficialSeries('tenrai-'+u.pathname.split('/')[3])?.totalEpisodes||1}:u.pathname.includes('/genres/anime')?[]:[anime];return route.fulfill({json:{data},headers:{'access-control-allow-origin':'*'}});}
   if(u.pathname.startsWith('/api/anime/official-episodes/'))return route.fulfill({json:{episodes:verifiedEpisodes(u.pathname.split('/').at(-1)),automatic:false}});
+  // The player subscribes to the official JS API for guests too; serve JS, not iframe HTML.
+  if(u.origin==='https://www.youtube.com'&&u.pathname==='/iframe_api')return route.fulfill({contentType:'application/javascript',body:"window.YT={PlayerState:{PLAYING:1},Player:function(node,opts){this.destroy=()=>node.remove();opts.events.onReady?.({target:{getPlayerState:()=>-1}});}};window.onYouTubeIframeAPIReady?.();"});
   if(u.origin==='https://www.youtube.com')return route.fulfill({body:'<html><body>YouTube iframe fixture</body></html>',contentType:'text/html'});
   if(u.origin===base)return route.continue();
   return route.abort();

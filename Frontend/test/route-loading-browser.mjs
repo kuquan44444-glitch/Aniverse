@@ -27,6 +27,8 @@ async function setup(width,held=false,refresh=null){
   }
   if(u.pathname.startsWith('/api/anime/official-episodes/'))return r.fulfill({json:{episodes:verifiedEpisodes(u.pathname.split('/').at(-1)),automatic:false}});
   if(u.pathname.startsWith('/api/anime/episodes'))return r.fulfill({status:410,json:{success:false,message:'Nguồn phát cũ không còn khả dụng'}});
+  // The player subscribes to the official JS API for guests too; serve JS, not iframe HTML.
+  if(u.origin==='https://www.youtube.com'&&u.pathname==='/iframe_api')return r.fulfill({contentType:'application/javascript',body:"window.YT={PlayerState:{PLAYING:1},Player:function(node,opts){this.destroy=()=>node.remove();opts.events.onReady?.({target:{getPlayerState:()=>-1}});}};window.onYouTubeIframeAPIReady?.();"});
   if(u.origin==='https://www.youtube.com')return r.fulfill({body:'<html>player fixture</html>',contentType:'text/html'});
   if(u.origin===base)return r.continue();return r.abort();
  });
