@@ -53,7 +53,7 @@ export default function Anime() {
             {data.source === "tenrai" && <section id="official-watch" className="max-w-7xl mx-auto px-6 py-6 text-white">
               <h2 className="text-xl font-bold text-[#f47521] mb-3">Xem từ dịch vụ chính thức</h2>
               <p className="text-gray-400 text-sm mb-4">Tùy khu vực, dịch vụ có thể yêu cầu đăng nhập hoặc trả phí.</p>
-              {data.officialWatchLinks?.length ? <div className="flex flex-wrap gap-3">{data.officialWatchLinks.map(link => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#f47521] px-4 py-3 hover:bg-[#f47521]/20">{link.name}</a>)}</div> : <p className="text-gray-400">Chưa có liên kết xem chính thức trong dữ liệu.</p>}
+              {data.officialWatchLinks?.length ? <div className="flex flex-wrap gap-3">{data.officialWatchLinks.map(link => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#f47521] px-4 py-3 hover:bg-[#f47521]/20">{link.name}{link.region && <span className="text-xs text-gray-400 ml-2">({link.region})</span>}</a>)}</div> : <p className="text-gray-400">Chưa có liên kết xem chính thức trong dữ liệu.</p>}
             </section>}
             <MoreInfo data={data}/>
            

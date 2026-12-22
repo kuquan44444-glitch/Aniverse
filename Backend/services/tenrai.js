@@ -16,12 +16,20 @@ const officialHosts = ['crunchyroll.com','netflix.com','primevideo.com','disneyp
 export function officialWatchLinks(links) {
  const seen=new Set();
  return array(links).flatMap(link => {
-  const u=safeURL(link?.url);
+  let u=safeURL(link?.url);
+  let region;
+  // Tenrai lists JustWatch redirect URLs; unwrap only this exact known format,
+  // then validate the destination without following the tracker.
+  if(u?.hostname==='click.justwatch.com' && u.pathname==='/a' && !u.port) {
+    const country=u.searchParams.get('uct_country');
+    if(/^[A-Za-z]{2}$/.test(country||''))region=country.toUpperCase();
+    u=safeURL(u.searchParams.get('r'));
+  }
   if(!u || u.port || seen.has(u.href) || !officialHosts.some(h => u.hostname===h || u.hostname.endsWith('.'+h))) return [];
   // YouTube links in metadata are accepted only if listed as licensed streaming by the catalog;
   // never extract videos, proxy media, or bypass region restrictions.
   if (u.hostname.endsWith('youtube.com')) return []; // channel licensing must be verified separately
-  seen.add(u.href);return [{name:text(link.name)||u.hostname,url:u.href}];
+  seen.add(u.href);return [{name:text(link.name)||u.hostname,url:u.href,...(region?{region}:{})}];
  });
 }
 export function normalizeTenraiCard(x) {

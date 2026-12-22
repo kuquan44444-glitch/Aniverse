@@ -62,7 +62,7 @@ export default function MiddlePosters({ data }) {
                   
                   className="text-[#f47521] ml-1" size={20} />
                 </div>
-                <p className="text-[#f47521] font-semibold text-lg">Xem ngay</p>
+                <p className="text-[#f47521] font-semibold text-lg">{posterData.metadataOnly ? "Xem thông tin" : "Xem ngay"}</p>
               </div>
             </div>
             
@@ -124,14 +124,14 @@ export default function MiddlePosters({ data }) {
             <div className="flex flex-wrap gap-4">
               <button
                 onClick={() => {
-                  navigate(`/episodes/${posterData.id}/${posterData.name}`);
+                  navigate(posterData.metadataOnly ? `/anime/${posterData.id}` : `/episodes/${posterData.id}/${posterData.name}`);
                   dispatch(clearEpisodeImage());
                   dispatch(setEpisodeImage(posterData.poster));
                 }}
                 className="group relative overflow-hidden bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-4 py-2 rounded-xl transition-all duration-300 flex items-center gap-2"
               >
                 <FaPlay size={14} />
-                <span className="text-sm font-semibold">XEM PHIM</span>
+                <span className="text-sm font-semibold">{posterData.metadataOnly ? "XEM THÔNG TIN" : "XEM PHIM"}</span>
               </button>
               
               <button 
