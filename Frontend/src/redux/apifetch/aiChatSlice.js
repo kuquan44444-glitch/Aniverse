@@ -27,11 +27,12 @@ export const fetchChatHistory = createAsyncThunk(
         }));
 
       return messages;
-    } catch (error) {
+    } catch {
       // console.error('FetchChatHistory error:', error);
       throw new Error("Không tải được lịch sử trò chuyện");
     }
-  }
+  },
+  { condition: (_, {getState}) => !getState().aiChat.loading }
 );
 
 export const clearChatHistory = createAsyncThunk(
@@ -47,7 +48,7 @@ export const clearChatHistory = createAsyncThunk(
         }
       );
       return true;
-    } catch (error) {
+    } catch {
       // console.error('ClearChatHistory error:', error);
       throw new Error("Không xóa được lịch sử trò chuyện");
     }
@@ -88,13 +89,15 @@ const initialState = {
   loading: false,
   error: null,
   isTyping: false,
-  chatHistory: []
+  chatHistory: [],
+  requestId: null
 };
 
 const aiChatSlice = createSlice({
   name: 'aiChat',
   initialState,
   reducers: {
+    resetChatSession: () => initialState,
     // Add a user message to chat
     addUserMessage: (state, action) => {
       const now = new Date();
@@ -168,37 +171,48 @@ const aiChatSlice = createSlice({
   extraReducers: (builder) => {
     builder
       // Fetch chat history cases
-      .addCase(fetchChatHistory.pending, (state) => {
+      .addCase(fetchChatHistory.pending, (state, action) => {
+        state.requestId = action.meta.requestId;
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchChatHistory.fulfilled, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.requestId = null;
         state.loading = false;
         state.messages = action.payload;
         state.chatHistory = action.payload;
       })
       .addCase(fetchChatHistory.rejected, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.requestId = null;
         state.loading = false;
         state.error = action.error.message;
       })
 
       // Clear chat history cases
-      .addCase(clearChatHistory.pending, (state) => {
+      .addCase(clearChatHistory.pending, (state, action) => {
+        state.requestId = action.meta.requestId;
         state.loading = true;
         state.error = null;
       })
-      .addCase(clearChatHistory.fulfilled, (state) => {
+      .addCase(clearChatHistory.fulfilled, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.requestId = null;
         state.loading = false;
         state.messages = [];
         state.chatHistory = [];
       })
       .addCase(clearChatHistory.rejected, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.requestId = null;
         state.loading = false;
         state.error = action.error.message;
       })
 
       // Send chat message cases
       .addCase(sendChatMessage.pending, (state, action) => {
+        state.requestId = action.meta.requestId;
         state.loading = true;
         state.error = null;
         state.isTyping = true;
@@ -219,13 +233,13 @@ const aiChatSlice = createSlice({
         });
       })
       .addCase(sendChatMessage.fulfilled, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.requestId = null;
         state.loading = false;
         state.isTyping = false;
         
         // Get messages from response
         const { reply, messages } = action.payload;
-        const lastMessage = state.messages[state.messages.length - 1];
-
         if (messages) {
           // Update the last user message with server-provided ID
           const { assistant: assistantMessage } = messages;
@@ -254,6 +268,8 @@ const aiChatSlice = createSlice({
         }
       })
       .addCase(sendChatMessage.rejected, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.requestId = null;
         state.loading = false;
         state.isTyping = false;
         // Ensure error is always a string
@@ -266,6 +282,7 @@ const aiChatSlice = createSlice({
 
 // Export actions
 export const {
+  resetChatSession,
   addUserMessage,
   addAiMessage,
   clearMessages,

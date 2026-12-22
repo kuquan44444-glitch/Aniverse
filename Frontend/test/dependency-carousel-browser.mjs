@@ -28,16 +28,18 @@ try{
    await swiper.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
    await wait(700);
    const before=await swiper.evaluate(el=>({idx:el.swiper.realIndex,slideWidth:Math.round(el.querySelector('.swiper-slide').getBoundingClientRect().width),gap:el.swiper.params.spaceBetween,ratio:el.swiper.params.touchRatio,loop:el.swiper.params.loop,running:el.swiper.autoplay.running,count:el.swiper.slides.length}));
-   assert.equal(before.running,false);assert.equal(before.ratio,1);assert.equal(before.loop,true);
-   assert.equal(before.slideWidth,width===390?140:270);assert.equal(before.gap,30);assert.equal(before.count,id==='official-anime'?9:20);
-   // Exercise each live Swiper instance in both directions with loop enabled.
+   assert.equal(before.running,false);assert.equal(before.ratio,1);assert.equal(before.loop,id!=='official-anime');
+   assert.equal(before.slideWidth,width===390?140:270);assert.equal(before.gap,30);assert.equal(before.count,id==='official-anime'?3:20);
+   // Exercise every live instance: a finite row that fits must remain locked.
    // Input gestures are checked separately on the first visible carousel.
    await swiper.evaluate(el=>el.swiper.slideNext(0));
    const after=await swiper.evaluate(el=>({idx:el.swiper.realIndex,translate:el.swiper.translate}));
-   assert.notEqual(after.idx,before.idx,id+' next should change the slide');
+   if(id==='official-anime'&&width===1365){
+    assert.equal(after.idx,before.idx,id+' fitting row stays still');assert.equal(await swiper.evaluate(el=>el.swiper.isLocked),true);
+   }else assert.notEqual(after.idx,before.idx,id+' next should change the slide');
    await swiper.evaluate(el=>el.swiper.slidePrev(0));
    assert.equal(await swiper.evaluate(el=>el.swiper.realIndex),before.idx,id+' prev should return');
-   if(id==='official-anime'){
+   if(id==='popular'){
     await wait(500);
     const target=await swiper.evaluate((el,mobile)=>{
      const b=el.getBoundingClientRect();
@@ -73,7 +75,7 @@ try{
   await page.locator('#home').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
   await page.waitForFunction(()=>!document.querySelector('#popular .swiper').swiper.autoplay.running);
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log(width+': 8 carousels next/prev, width/gap, loop, reduced-motion, autoplay visibility; 1 real input gesture; '+JSON.stringify(report));
+  console.log(width+': 8 carousels next/prev, width/gap, finite/loop, reduced-motion, autoplay visibility; 1 real input gesture; '+JSON.stringify(report));
   await page.close();
  }
 }finally{await browser.close();}

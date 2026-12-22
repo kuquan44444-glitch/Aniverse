@@ -1,31 +1,30 @@
 // AOS removed
-import React, { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useState, lazy, Suspense } from 'react';
 import { Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import './App.css';
-import Category from './pages/Category';
-import Genre from './pages/Genre';
+const Category=lazy(()=>import('./pages/Category'));
+const Genre=lazy(()=>import('./pages/Genre'));
 import Home from './pages/Home';
 import { AnimatePresence } from 'framer-motion';
 import Footer from './components/Footer';
 import Navbar from './components/Navbar';
 import PageWrapper from './components/PageWrapper';
-import Anime from './pages/Anime';
-import Producer from './pages/Producer'
+const Anime=lazy(()=>import('./pages/Anime'));
+const Producer=lazy(()=>import('./pages/Producer'));
 import { fetchAnimeData } from './redux/apifetch/GetanimeDataSlice';
 const Episodes=lazy(()=>import('./pages/Episodes'));
 const OfficialWatch=lazy(()=>import('./components/OfficialEpisodePlayer'));
 import {getOfficialSeries} from '../../Backend/services/official-episode-catalog.js';
-import UnavailableEpisodes from './components/UnavailableEpisodes';
-import Search from './pages/Search';
+const UnavailableEpisodes=lazy(()=>import('./components/UnavailableEpisodes'));
+const Search=lazy(()=>import('./pages/Search'));
 import { setUser, selectUser } from './redux/apifetch/AuthSlicer';
 const Profile=lazy(()=>import('./pages/Profile'));
 import ToastContainer from './components/Toast';
-import AiChat from './components/AiChat';
-import { FaRobot } from 'react-icons/fa';
+const AiChat=lazy(()=>import('./components/AiChat'));
 import aigirl from './assets/aigirl.webp';
 import { useSelector,useDispatch } from 'react-redux';
-import { fetchChatHistory } from './redux/apifetch/aiChatSlice';
-import SparkleEffect from './components/SparkleEffect'
+import { fetchChatHistory, resetChatSession } from './redux/apifetch/aiChatSlice';
+const SparkleEffect=lazy(()=>import('./components/SparkleEffect'));
 import LoadingAnimation from './components/LoadingAnimation';
 const routeFallback=<div className='min-h-screen flex items-center justify-center'><LoadingAnimation/></div>;
 
@@ -41,6 +40,8 @@ function App() {
     const location = useLocation();
     const navigationType=useNavigationType();
     const [isChatOpen, setIsChatOpen] = useState(false);
+    const [chatActivated, setChatActivated] = useState(false);
+    const [sparkleActivated, setSparkleActivated] = useState(false);
     const [showGreeting, setShowGreeting] = useState(true);
     const user = useSelector(selectUser);
     const homeExpiresAt=useSelector(state=>state.AnimeData.homeExpiresAt);
@@ -51,12 +52,32 @@ function App() {
     
 
 
-       useEffect(() => {
-         if (user) {
-           dispatch(fetchChatHistory(user.token));
-         }
-       }, [isChatOpen, user, dispatch]);
-   
+    const chatToken=user?.token;
+    useLayoutEffect(()=>{dispatch(resetChatSession());},[chatToken,dispatch]);
+    useEffect(()=>{
+        if(isChatOpen&&chatToken)dispatch(fetchChatHistory(chatToken));
+    },[isChatOpen,chatToken,dispatch]);
+
+    // The effect is decorative: initialize after first render, only when visible
+    // and motion is allowed; once loaded the component pauses/resumes itself.
+    useEffect(()=>{
+        if(sparkleActivated)return;
+        const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+        let idle,timer;
+        const cancel=()=>{if(idle!==undefined)window.cancelIdleCallback?.(idle);clearTimeout(timer);};
+        const activate=()=>{if(!document.hidden&&!reduce.matches)setSparkleActivated(true);};
+        const schedule=()=>{
+            cancel();
+            if(document.hidden||reduce.matches)return;
+            if(window.requestIdleCallback)idle=window.requestIdleCallback(activate,{timeout:1000});
+            else timer=setTimeout(activate,100);
+        };
+        schedule();
+        document.addEventListener('visibilitychange',schedule);
+        reduce.addEventListener?.('change',schedule);
+        return()=>{cancel();document.removeEventListener('visibilitychange',schedule);reduce.removeEventListener?.('change',schedule);};
+    },[sparkleActivated]);
+
     useEffect(() => {
         const handleBackButton = (event) => {
             if (isChatOpen) {
@@ -124,7 +145,7 @@ function App() {
 
     return (
         <>
-            <SparkleEffect />
+            {sparkleActivated&&<Suspense fallback={null}><SparkleEffect/></Suspense>}
             <ToastContainer />
             <Navbar />
             <AnimatePresence mode="wait">
@@ -138,19 +159,19 @@ function App() {
                         } />
                     <Route path="/category/:name"
                         element={
-                            <PageWrapper navigationType={navigationType}><Category /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Category /></Suspense></PageWrapper>
                         } />
                     <Route path="/genre/:name"
                         element={
-                            <PageWrapper navigationType={navigationType}><Genre /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Genre /></Suspense></PageWrapper>
                         } />
                     <Route path="/anime/:id"
                         element={
-                            <PageWrapper navigationType={navigationType}><Anime navigationType={navigationType} /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Anime navigationType={navigationType} /></Suspense></PageWrapper>
                         } />
                     <Route path="/producer/:name"
                         element={
-                            <PageWrapper navigationType={navigationType}><Producer /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Producer /></Suspense></PageWrapper>
                         } />
                     <Route  path="/episodes/:id/:name?/:server?/:category?/:episodeId?"
                         element={
@@ -158,7 +179,7 @@ function App() {
                         } />
                     <Route path="/search"
                         element={
-                            <PageWrapper navigationType={navigationType}><Search /></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Search /></Suspense></PageWrapper>
                         } />
                     <Route path="/profile"
                         element={
@@ -173,6 +194,7 @@ function App() {
                     <button
                         onClick={() => {
                             window.history.pushState({ chat: true }, '');
+                            setChatActivated(true);
                             setIsChatOpen(true);
                         }}
                         className="relative w-12 lg:w-16 flex items-center justify-center hover:scale-105 transition-all duration-700"
@@ -207,10 +229,9 @@ function App() {
             </div>
 
 
-            <AiChat
-                isOpen={isChatOpen}
-                onClose={() => setIsChatOpen(false)}
-            />
+            {chatActivated&&<Suspense fallback={isChatOpen?<div className="fixed bottom-24 right-4 z-50 bg-gray-900/80 rounded-xl p-3 text-sm text-gray-200" role="status">Đang tải trợ lý AI… <button className="text-[#f47521] ml-2" onClick={()=>setIsChatOpen(false)}>Đóng</button></div>:null}>
+                <AiChat key={user?.id||user?._id||user?.username||'guest'} isOpen={isChatOpen} onClose={()=>setIsChatOpen(false)}/>
+            </Suspense>}
 
         </>
     );

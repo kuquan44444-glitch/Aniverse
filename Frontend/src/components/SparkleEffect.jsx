@@ -1,22 +1,55 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Particles, { initParticlesEngine } from "@tsparticles/react";
 import { loadSlim } from "@tsparticles/slim";
 
 const SparkleEffect = () => {
   const [init, setInit] = useState(false);
+  const containerRef=useRef(null);
+  const mounted=useRef(false);
+  const sync=useCallback(()=>{
+    const container=containerRef.current;
+    if(!container||container.destroyed)return;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const paused=document.hidden||reduced;
+    // The engine owns canvas inline styles; set visibility on its host instead.
+    const host=container.canvas.element?.parentElement;
+    if(host)host.style.visibility=reduced?'hidden':'';
+    container.actualOptions.interactivity.events.onClick.enable=!paused;
+    if(paused)container.pause();
+    else container.play();
+  },[]);
+  const particlesLoaded=useCallback(container=>{
+    if(!mounted.current){container?.destroy();return;}
+    containerRef.current=container;
+    sync();
+  },[sync]);
 
   useEffect(() => {
+    mounted.current=true;
+    let active=true;
     initParticlesEngine(async (engine) => {
       await loadSlim(engine);
     }).then(() => {
-      setInit(true);
-    });
-  }, []);
+      if(active)setInit(true);
+    }).catch(()=>{/* A decorative effect must not block the page. */});
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('visibilitychange',sync);
+    reduced.addEventListener?.('change',sync);
+    return()=>{
+      active=false;mounted.current=false;
+      document.removeEventListener('visibilitychange',sync);
+      reduced.removeEventListener?.('change',sync);
+      containerRef.current=null;
+    };
+  }, [sync]);
 
   const options = useMemo(
     () => ({
       background: { color: { value: "transparent" } },
       fpsLimit: 60,
+      autoPlay: false,
+      pauseOnBlur: false, // sync checks both visibility and the motion preference
+      pauseOnOutsideViewport: false,
       interactivity: {
         events: {
           onClick: { enable: true, mode: "push" },
@@ -60,6 +93,7 @@ const SparkleEffect = () => {
     <Particles
       id="tsparticles"
       options={options}
+      particlesLoaded={particlesLoaded}
       style={{
         position: "fixed",
         top: 0,
