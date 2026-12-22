@@ -1,17 +1,33 @@
 import {createTenrai} from '../../../../Backend/services/tenrai.js';
 const tenraiBrowser=createTenrai();
 const wrapCatalog=async result=>({success:true,data:{data:await result}});
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, createAction } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:6789';
 
-// Async thunk to fetch all anime data
+// Keep successful Home data in this SPA for Back/Forward navigation.
+const HOME_TTL=300000, PARTIAL_TTL=30000;
+const homeProgress=createAction('AnimeData/homeProgress');
 export const fetchAnimeData = createAsyncThunk(
   'AnimeData/fetchAnimeData',
-  async () => {
-    return wrapCatalog(tenraiBrowser.home());
-  }
+  async (_, {dispatch,requestId}) => wrapCatalog(tenraiBrowser.home({
+    onProgress:(data,section)=>dispatch(homeProgress({requestId,data,section}))
+  })),
+  {condition:(options,{getState})=>{
+    const state=getState().AnimeData;
+    return !state.requests.home.loading && (options?.force===true || Date.now()>=state.homeExpiresAt);
+  }}
+);
+
+// Navbar and search filters must work on a cold non-Home route.
+export const fetchCatalogGenres = createAsyncThunk(
+  'AnimeData/fetchCatalogGenres',
+  async ()=>tenraiBrowser.genreNames(),
+  {condition:(_, {getState})=>{
+    const state=getState().AnimeData;
+    return !state.requests.catalogGenres.loading&&Date.now()>=state.genresExpiresAt;
+  }}
 );
 
 // Async thunk to fetch paginated category anime data
@@ -81,7 +97,7 @@ export const fetchEpisodesStreamLink = createAsyncThunk(
 
 export const fetchSearchSuggestions = createAsyncThunk(
   'AnimeData/fetchSearchSuggestions',
-  async ({ q, source, filters = {} }) => {
+  async ({ q, source }) => {
     if (source !== "animapper") return wrapCatalog(tenraiBrowser.search(q,{},5).then(x=>({suggestions:x.animes})));
     const response = await axios.get(`${backendUrl}/api/anime/animapper/suggest`, { params: { q } }); return response.data;
   }
@@ -101,7 +117,7 @@ export const fetchSearchResults = createAsyncThunk(
 const saveEpisodeImageToStorage = (image) => {
   try {
     localStorage.setItem('episodeImage', image);
-  } catch (error) {
+  } catch {
     // console.error('Failed to save episode image to localStorage:', error);
   }
 };
@@ -109,7 +125,7 @@ const saveEpisodeImageToStorage = (image) => {
 const getEpisodeImageFromStorage = () => {
   try {
     return localStorage.getItem('episodeImage');
-  } catch (error) {
+  } catch {
     // console.error('Failed to get episode image from localStorage:', error);
     return null;
   }
@@ -118,7 +134,7 @@ const getEpisodeImageFromStorage = () => {
 const clearEpisodeImageFromStorage = () => {
   try {
     localStorage.removeItem('episodeImage');
-  } catch (error) {
+  } catch {
     // console.error('Failed to clear episode image from localStorage:', error);
   }
 };
@@ -128,6 +144,7 @@ const clearEpisodeImageFromStorage = () => {
 const requestStatus = () => ({loading:false,error:null,id:null});
 const groups = [
   [fetchAnimeData,'AnimeData','home'],
+  [fetchCatalogGenres,'CatalogGenres','catalogGenres'],
   [fetchCardAnimeData,'CardAnimeData','detail'],
   [fetchCategoryAnimeData,'CategoryAnimeData','category',true],
   [fetchGenreAnimeData,'GenreAnimeData','genre',true],
@@ -142,6 +159,8 @@ const initialState = {
   ...Object.fromEntries(groups.map(([,field])=>[field,null])),
   requests:Object.fromEntries(groups.map(([,,group])=>[group,requestStatus()])),
   EpisodeImage:getEpisodeImageFromStorage(),
+  homeExpiresAt:0,
+  genresExpiresAt:0,
 };
 function clearRequest(state,field,group){
   state[field]=null;
@@ -160,6 +179,16 @@ const GetanimeDataSlice=createSlice({
     clearProducerData:state=>clearRequest(state,'ProducerAnimeData','producer'),
   },
   extraReducers:builder=>{
+    builder.addCase(homeProgress,(state,{payload:{requestId,data,section}})=>{
+      if(state.requests.home.id!==requestId)return;
+      // Preserve an existing completed Home layout until a refresh settles.
+      // On first load, expose each completed row immediately.
+      if(!state.homeExpiresAt)state.AnimeData={success:true,data:{data}};
+      if(section==='genres'&&data.genres.length&&!state.requests.catalogGenres.loading){
+        state.CatalogGenres=data.genres;
+        state.genresExpiresAt=Date.now()+HOME_TTL;
+      }
+    });
     for(const [thunk,field,group,paginated] of groups){
       builder.addCase(thunk.pending,(state,action)=>{
         state.requests[group]={loading:true,error:null,id:action.meta.requestId};
@@ -172,6 +201,8 @@ const GetanimeDataSlice=createSlice({
           const next=action.payload.data?.data?.animes||[];
           state[field]={...action.payload,data:{...action.payload.data,data:{...action.payload.data.data,animes:[...new Map([...prev,...next].map(item=>[item.id,item])).values()]}}};
         }else state[field]=action.payload;
+        if(group==='home')state.homeExpiresAt=Date.now()+(action.payload.data.data.partial?PARTIAL_TTL:HOME_TTL);
+        if(group==='catalogGenres')state.genresExpiresAt=Date.now()+HOME_TTL;
       }).addCase(thunk.rejected,(state,action)=>{
         if(state.requests[group].id!==action.meta.requestId)return;
         state.requests[group]={loading:false,error:action.meta.aborted?null:action.error.message,id:null};

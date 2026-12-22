@@ -18,7 +18,7 @@ export default function Homeview({AnimeData, loading, onRetry}) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
-  const { success, error, dismiss } = useToast();
+  const { success, error } = useToast();
 
 
 
@@ -90,7 +90,6 @@ export default function Homeview({AnimeData, loading, onRetry}) {
 
 
   const slides =
-    !loading &&
     AnimeData &&
     AnimeData.data &&
     AnimeData.data.data &&
@@ -183,7 +182,7 @@ export default function Homeview({AnimeData, loading, onRetry}) {
     };
   }, [currentIndex, slides.length]);
 
-  if (loading) {
+  if (loading && slides.length === 0) {
     return (
       <div className='w-full overflow-hidden'>
       <div className="w-full min-h-screen bg-black text-white flex items-center justify-center">

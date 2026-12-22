@@ -1,6 +1,7 @@
 import { viLabel } from '../i18n/vi.js';
 import React, { useState, useEffect } from 'react';
-import { useSelector } from "react-redux";
+import { useSelector,useDispatch } from "react-redux";
+import { fetchCatalogGenres } from "../redux/apifetch/GetanimeDataSlice";
 
 import Dropdown from './Dropdown';
 import formgirl from '../assets/formgirl.webp'
@@ -38,8 +39,11 @@ function toOptions(arr, capitalize = false, transform = null) {
 
 export default function SearchFilter({ open, onClose, onApply, filters }) {
   const [localFilters, setLocalFilters] = useState(filters);
-  const { AnimeData } = useSelector((state) => state.AnimeData);
-  const GENRES = AnimeData?.data?.data?.genres || [];
+  const dispatch=useDispatch();
+  const { AnimeData,CatalogGenres,requests } = useSelector((state) => state.AnimeData);
+  const GENRES = CatalogGenres ?? AnimeData?.data?.data?.genres ?? [];
+  const genreStatus=requests.catalogGenres;
+  useEffect(()=>{if(open)dispatch(fetchCatalogGenres());},[open,dispatch]);
 
   useEffect(() => {
     setLocalFilters(filters);
@@ -86,6 +90,8 @@ export default function SearchFilter({ open, onClose, onApply, filters }) {
               onChange={v => handleChange('genres', v)}
               placeholder="Mọi thể loại"
             />
+            {!GENRES.length&&genreStatus.loading&&<p className="text-xs text-gray-400 mt-1">Đang tải thể loại…</p>}
+            {!GENRES.length&&genreStatus.error&&<button type="button" onClick={()=>dispatch(fetchCatalogGenres())} className="text-xs text-[#f47521] mt-1">Thử tải lại thể loại</button>}
           </div>
           {/* Type */}
           <div>

@@ -18,3 +18,55 @@ test('cache coalesces concurrently requested metadata',async()=>{const {api,call
 test('HTML, network and rate-limit failures handled without fallback proxy',async()=>{for(const response of [new Response('<html/>',{headers:{'content-type':'text/html'}}),new Response('',{status:429})]){const {api}=fixture({fetchImpl:async()=>response});await assert.rejects(()=>api.search('hello'),e=>[429,502].includes(e.status));}});
 
 test('JustWatch tracking link unwraps validated official target only',()=>{const good='https://click.justwatch.com/a?r='+encodeURIComponent('https://www.netflix.com/title/123')+'&uct_country=US';const bad='https://click.justwatch.com/a?r='+encodeURIComponent('https://netflix.com.evil.invalid/');assert.deepEqual(officialWatchLinks([{name:'Netflix',url:good},{name:'bad',url:bad}]),[{name:'Netflix',url:'https://www.netflix.com/title/123',region:'US'}]);});
+
+test('home publishes hero and official row before delayed sections, final envelope remains compatible',async()=>{
+ let release;const gate=new Promise(r=>release=r);
+ const progress=[];
+ const {api}=fixture({fetchImpl:async url=>{
+  if(url.searchParams.get('order_by')==='members_gained_7d')return json({data:[record]});
+  if(url.searchParams.has('ids'))return json({data:[{...record,mal_id:62435}]});
+  await gate;
+  return json({data:url.pathname.endsWith('/genres/anime')?[{name:'Fantasy',mal_id:10}]:[record]});
+ }});
+ let ready;const firstRows=new Promise(r=>ready=r);
+ const result=api.home({onProgress:(data,section)=>{
+  progress.push(section);
+  if(data.spotlightAnimes.length&&data.officialAnimes.length)ready(data);
+ }});
+ const early=await firstRows;
+ assert.deepEqual(progress,['trendingAnimes','official']);
+ assert.equal(early.spotlightAnimes.length,1);
+ assert.equal(early.officialAnimes[0].id,'tenrai-62435');
+ assert.equal(early.mostPopularAnimes.length,0);
+ release();
+ const finished=await result;
+ assert.equal(progress.length,10);assert.equal(finished.mostPopularAnimes.length,1);
+ assert.deepEqual(finished.genres,['Fantasy']);
+});
+
+test('detail jumps ahead of queued Home work while respecting the 350ms start spacing',async()=>{
+ let clock=10000,release,entered;
+ const waiting=new Promise(r=>entered=r);
+ let gated=true;
+ const calls=[];
+ const api=createTenrai({now:()=>clock,wait:async n=>{
+  if(gated){gated=false;entered();await new Promise(r=>release=r);}
+  clock+=n;
+ },fetchImpl:async url=>{calls.push({path:url.pathname,time:clock});
+  return json({data:url.pathname.endsWith('/full')?record:url.pathname.endsWith('/genres/anime')?[]:[record]});
+ }});
+ const home=api.home();await waiting;
+ const detail=api.detail('tenrai-523');release();
+ await Promise.all([home,detail]);
+ assert.equal(calls.length,11);assert.equal(calls[1].path,'/v1/anime/523/full');
+ for(let i=1;i<calls.length;i++)assert.ok(calls[i].time-calls[i-1].time>=350);
+});
+
+test('genre menu can load alone and shares cache with Home',async()=>{
+ const {api,calls}=fixture();
+ assert.deepEqual(await api.genreNames(),['Fantasy']);
+ assert.equal(calls.length,1);assert.equal(calls[0].pathname,'/v1/genres/anime');
+ await api.home();await api.genreNames();
+ assert.equal(calls.filter(u=>u.pathname==='/v1/genres/anime').length,1);
+ assert.equal(calls.length,10);
+});

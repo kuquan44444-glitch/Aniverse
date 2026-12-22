@@ -1,6 +1,6 @@
 import { viLabel } from '../i18n/vi.js';
 import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import {
   FaSearch,
   FaUser,
@@ -14,6 +14,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { NavLink, useNavigate, useLocation ,Link} from "react-router-dom";
 import { selectUser } from "../redux/apifetch/AuthSlicer";
 import { setShowAuthModel } from "../redux/apifetch/uiSlice";
+import { fetchCatalogGenres } from "../redux/apifetch/GetanimeDataSlice";
 import Auth from "./Auth";
 import AccountAvatar from "./AccountAvatar";
 import logo from "../assets/logo.png";
@@ -60,8 +61,14 @@ export default function Navbar() {
     "TV",
     "Completed",
   ];
-  const { AnimeData } = useSelector((state) => state.AnimeData);
-  const genres = AnimeData?.data?.data?.genres || [];
+  const { AnimeData,CatalogGenres,requests } = useSelector((state) => state.AnimeData);
+  const genres = CatalogGenres ?? AnimeData?.data?.data?.genres ?? [];
+  const genreStatus=requests.catalogGenres;
+  useEffect(()=>{if(genreOpen)dispatch(fetchCatalogGenres());},[genreOpen,dispatch]);
+  const genreFallback=genres.length===0&&(
+    genreStatus.error?<button type="button" className="text-sm text-[#f47521]" onClick={()=>dispatch(fetchCatalogGenres())}>Thử tải lại thể loại</button>:
+    <span className="text-sm text-gray-400">{genreStatus.loading?'Đang tải thể loại…':'Chưa có thể loại'}</span>
+  );
 
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   
@@ -133,7 +140,9 @@ export default function Navbar() {
         }
       });
     } else {
-      document.getElementById(section)?.scrollIntoView({behavior:"smooth",block:"start"});
+      const target=document.getElementById(section);
+      if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+      else navigate("/",{replace:true,state:{scrollTo:section}});
     }
     setMenuOpen(false);
     setMoreOpen(false);
@@ -226,7 +235,7 @@ export default function Navbar() {
                 
                 <AnimatePresence>
                   {moreOpen && (
-                    <motion.div
+                    <Motion.div
                       initial={{ opacity: 0, y: -10, scale: 0.8 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -10, scale: 0.8 }}
@@ -245,7 +254,7 @@ export default function Navbar() {
                           {viLabel(item)}
                         </button>
                       ))}
-                    </motion.div>
+                    </Motion.div>
                   )}
                 </AnimatePresence>
               </div>
@@ -286,7 +295,7 @@ export default function Navbar() {
                 
                 <AnimatePresence>
                   {categoryOpen && (
-                    <motion.div
+                    <Motion.div
                       initial={{ opacity: 0, y: -10, scale: 0.8 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -10, scale: .8 }}
@@ -307,7 +316,7 @@ export default function Navbar() {
                           </NavLink>
                         ))}
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   )}
                 </AnimatePresence>
               </div>
@@ -348,7 +357,7 @@ export default function Navbar() {
                 
                 <AnimatePresence>
                   {genreOpen && (
-                    <motion.div
+                    <Motion.div
                       initial={{ opacity: 0, y: -10, scale: 0.8 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -10, scale: 0.8 }}
@@ -356,6 +365,7 @@ export default function Navbar() {
                       className="absolute top-full -right-12 mt-4 bg-gray-950 pb-4 backdrop-blur-xl border border-white/10 rounded-xl shadow-xl p-4 max-h-[39rem] w-max min-w-[300px] overflow-y-auto scrollbar-hide"
                     >
                       <div className="grid grid-cols-5 gap-x-14 gap-y-7">
+                        {genreFallback}
                         {genres.map((item) => (
                           <NavLink
                             key={item}
@@ -369,7 +379,7 @@ export default function Navbar() {
                           </NavLink>
                         ))}
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   )}
                 </AnimatePresence>
               </div>
@@ -427,7 +437,7 @@ export default function Navbar() {
       {/* Mobile Menu Overlay */}
       <AnimatePresence>
         {menuOpen && (
-          <motion.div 
+          <Motion.div
             className="fixed inset-0 z-50 lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -435,7 +445,7 @@ export default function Navbar() {
             transition={{ duration: 0.5 }}
           >
             {/* Background Overlay */}
-            <motion.div 
+            <Motion.div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -445,7 +455,7 @@ export default function Navbar() {
             />
             
             {/* Mobile Menu Panel */}
-            <motion.div 
+            <Motion.div
               className="mobile-menu absolute top-0 left-0 w-[80vw] h-full bg-[#0a0a0a]/40 backdrop-blur-xl border-r border-white/10 flex flex-col"
               initial={{ x: "-100%" ,opacity: 0}}
               animate={{ x: 0,opacity: 1}}
@@ -524,7 +534,7 @@ export default function Navbar() {
                     
                     <AnimatePresence>
                       {categoryOpen && (
-                        <motion.div
+                        <Motion.div
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
@@ -545,7 +555,7 @@ export default function Navbar() {
                               </NavLink>
                             ))}
                           </div>
-                        </motion.div>
+                        </Motion.div>
                       )}
                     </AnimatePresence>
                   </div>
@@ -578,7 +588,7 @@ export default function Navbar() {
                     
                     <AnimatePresence>
                       {genreOpen && (
-                        <motion.div
+                        <Motion.div
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
@@ -586,7 +596,8 @@ export default function Navbar() {
                           className="overflow-hidden"
                         >
                           <div className="grid grid-cols-2 gap-1 pb-2">
-                            {genres.map((item) => (
+                            {genreFallback}
+                        {genres.map((item) => (
                               <NavLink
                                 key={item}
                                 to={`/genre/${item.toLowerCase()}`}
@@ -599,7 +610,7 @@ export default function Navbar() {
                               </NavLink>
                             ))}
                           </div>
-                        </motion.div>
+                        </Motion.div>
                       )}
                     </AnimatePresence>
                   </div>
@@ -608,27 +619,27 @@ export default function Navbar() {
 
               {/* Mobile Menu Footer */}
               
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
 
       {/* Auth Modal */}
       <AnimatePresence>
         {showauthmodel && (
-          <motion.div 
+          <Motion.div
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <motion.div 
+            <Motion.div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               onClick={() => dispatch(setShowAuthModel(false))}
             />
             
-            <motion.div 
+            <Motion.div
               className="relative z-10 w-full max-w-md"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -643,8 +654,8 @@ export default function Navbar() {
                 showGreeting={showGreeting} 
                 setShowGreeting={setShowGreeting} 
               />
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
 

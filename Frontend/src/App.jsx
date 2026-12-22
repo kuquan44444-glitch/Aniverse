@@ -15,6 +15,7 @@ import { fetchAnimeData } from './redux/apifetch/GetanimeDataSlice';
 const Episodes=lazy(()=>import('./pages/Episodes'));
 const OfficialWatch=lazy(()=>import('./components/OfficialEpisodePlayer'));
 import {getOfficialSeries} from '../../Backend/services/official-episode-catalog.js';
+import UnavailableEpisodes from './components/UnavailableEpisodes';
 import Search from './pages/Search';
 import { setUser, selectUser } from './redux/apifetch/AuthSlicer';
 const Profile=lazy(()=>import('./pages/Profile'));
@@ -23,7 +24,6 @@ import AiChat from './components/AiChat';
 import { FaRobot } from 'react-icons/fa';
 import aigirl from './assets/aigirl.webp';
 import { useSelector,useDispatch } from 'react-redux';
-import {useNavigate} from 'react-router-dom';
 import { fetchChatHistory } from './redux/apifetch/aiChatSlice';
 import SparkleEffect from './components/SparkleEffect'
 import LoadingAnimation from './components/LoadingAnimation';
@@ -33,7 +33,7 @@ const routeFallback=<div className='min-h-screen flex items-center justify-cente
 
 function WatchRoute(){
     const {id}=useParams();
-    return getOfficialSeries(id)?<OfficialWatch key={id} animeId={id}/>:<Episodes/>;
+    return getOfficialSeries(id)?<OfficialWatch key={id} animeId={id}/>:String(id).startsWith('tenrai-')?<UnavailableEpisodes key={id} animeId={id}/>:<Episodes/>;
 }
 
 function App() {
@@ -45,7 +45,6 @@ function App() {
     const user = useSelector(selectUser);
 
 
-     const navigate = useNavigate();
     
 
 
@@ -89,8 +88,8 @@ function App() {
     }, []);
 
     useEffect(() => {
-        dispatch(fetchAnimeData());
-    }, [dispatch]);
+        if(location.pathname==='/')dispatch(fetchAnimeData());
+    }, [dispatch,location.pathname]);
 
     useEffect(() => {
         const userData = localStorage.getItem('user');
@@ -98,7 +97,7 @@ function App() {
             try {
                 const parsedUser = JSON.parse(userData);
                 dispatch(setUser(parsedUser));
-            } catch (error) {
+            } catch {
                 
                 localStorage.removeItem('user');
             }
