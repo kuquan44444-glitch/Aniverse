@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion as Motion,useReducedMotion,useIsPresent } from 'framer-motion';
 
 // Store by history entry, not pathname. A POP restores only that entry.
 const positions=new Map();
@@ -8,8 +8,9 @@ if(typeof window!=='undefined'&&'scrollRestoration' in window.history)window.his
 
 export default function PageWrapper({children,navigationType:action}){
  const {pathname,key,state}=useLocation();
- const ref=useRef(null),previousPath=useRef(null),reduce=useReducedMotion();
+ const ref=useRef(null),previousPath=useRef(null),reduce=useReducedMotion(),isPresent=useIsPresent();
  useLayoutEffect(()=>{
+   if(!isPresent)return;
    const keepScroll=action==='REPLACE'&&pathname.startsWith('/episodes/')&&previousPath.current===pathname&&state?.preservePlaybackScroll===true;
    previousPath.current=pathname;
    const target=action==='POP'?(positions.get(key)||0):0;
@@ -33,7 +34,7 @@ export default function PageWrapper({children,navigationType:action}){
    for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,stop,{passive:true});
    return()=>{observer?.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);window.removeEventListener('scroll',save);
      for(const event of ['wheel','touchstart','pointerdown','keydown'])window.removeEventListener(event,stop);};
- },[key,action,pathname,state?.preservePlaybackScroll]);
- return <motion.div ref={ref} data-playback-page={pathname.startsWith('/anime/')||pathname.startsWith('/episodes/')?'true':undefined}
-  initial={{opacity:0,y:reduce?0:10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:reduce?0:-20}} transition={{duration:reduce?0:0.25}}>{children}</motion.div>;
+ },[key,action,pathname,state?.preservePlaybackScroll,isPresent]);
+ return <Motion.div ref={ref} data-playback-page={pathname.startsWith('/anime/')||pathname.startsWith('/episodes/')?'true':undefined}
+  initial={{opacity:0,y:reduce?0:10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:reduce?0:-20}} transition={{duration:reduce?0:0.25}}>{children}</Motion.div>;
 }

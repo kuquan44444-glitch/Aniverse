@@ -72,7 +72,7 @@ try{
  }
  if(!process.env.HISTORY_ONLY)for(const width of [390,1365]){
    const {page:p,errors}=await pageFor(width,'home');
-   await p.goto(base+'/');await p.locator('.swiper').first().waitFor();await wait(800);
+   await p.goto(base+'/');await p.waitForFunction(()=>document.querySelectorAll('.swiper').length>=8);await wait(800);
    const state=await p.evaluate(()=>({total:document.querySelectorAll('.swiper').length,running:[...document.querySelectorAll('.swiper')].filter(e=>e.swiper?.autoplay?.running).length,ratio:[...document.querySelectorAll('.swiper')].map(e=>e.swiper?.params.touchRatio),lazy:[...document.images].filter(x=>x.loading==='lazy').length,images:document.images.length,overflow:document.documentElement.scrollWidth>innerWidth}));
    assert.ok(state.total>=7);assert.ok(state.running<=2,JSON.stringify(state));assert.ok(state.ratio.every(x=>x===1));assert.ok(state.lazy>100);assert.equal(state.overflow,false);
    const firstCard=p.locator('.swiper a[href^="/anime/"]').first();
