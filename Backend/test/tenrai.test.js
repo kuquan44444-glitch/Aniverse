@@ -136,3 +136,36 @@ test('one failed Home source does not freeze successful rows; even a full later 
  assert.deepEqual(outage,partial);
  await assert.rejects(()=>api.home(),e=>e.status===502,'cold load still reports an outage without a prior snapshot');
 });
+
+test('search validates page and preserves all supported filters, separate suggestion limit',async()=>{
+ const {api,calls}=fixture();
+ const filters={genres:'Fantasy',type:'Movie',status:'finished-airing',sort:'score'};
+ await api.search('Totoro',filters,20,2);
+ const u=calls.at(-1);assert.equal(u.searchParams.get('page'),'2');assert.equal(u.searchParams.get('genres'),'10');assert.equal(u.searchParams.get('type'),'movie');assert.equal(u.searchParams.get('order_by'),'score');
+ await api.search('Totoro',{},5);assert.equal(calls.at(-1).searchParams.get('limit'),'5');assert.equal(calls.at(-1).searchParams.get('page'),'1');
+ for(const page of [0,-1,1.5,20001,'bad'])await assert.rejects(()=>api.search('Totoro',{},20,page),e=>e.status===400);
+});
+
+test('strict-SFW related/recommended real compact entries dedupe and reject manga, self, unsafe and malformed',async()=>{
+ const entry={mal_id:7,type:'anime',name:'Actual relation',media_type:'TV',images:{jpg:{image_url:'https://example.invalid/real.jpg'}}};
+ const rec={mal_id:8,title:'Actual recommendation',images:entry.images};
+ const {api,calls}=fixture({fetchImpl:async url=>{
+  calls.push(url);
+  if(url.pathname.endsWith('/full'))return json({data:{...record,relations:[{relation:'Sequel',entry:[entry,entry,{...entry,mal_id:523},{...entry,mal_id:9,type:'manga'},{...entry,mal_id:10,rating:'Rx'},{...entry,mal_id:11,name:''}]}]}});
+  return json({data:[{entry:rec},{entry:rec},{entry:{...rec,mal_id:523}},{entry:{...rec,mal_id:12,genres:[{name:'Ecchi'}]}},{entry:{...rec,mal_id:13,title:''}},{entry:{...rec,mal_id:14,type:'manga'}},{}]});
+ }});
+ const detail=await api.detail('tenrai-523');
+ assert.deepEqual(detail.relatedAnimes.map(v=>[v.id,v.name]),[['tenrai-7','Actual relation']]);
+ assert.equal(detail.relatedAnimes[0].poster,'https://example.invalid/real.jpg');
+ assert.ok(calls[0].searchParams.has('sfw-strict'));assert.deepEqual(detail.recommendedAnimes,[]);
+ const recommended=await api.recommendations('tenrai-523');assert.deepEqual(recommended.map(v=>[v.id,v.name]),[['tenrai-8','Actual recommendation']]);
+ assert.ok(calls.at(-1).pathname.endsWith('/523/recommendations'));assert.ok(calls.at(-1).searchParams.has('sfw-strict'));
+ await assert.rejects(()=>api.recommendations('legacy-id'),e=>e.status===404);
+});
+
+test('recommendations failure stays optional, malformed response rejects, valid empty stays empty',async()=>{
+ for(const response of [new Response('',{status:503}),json({data:{bad:true}})]){
+  const {api}=fixture({fetchImpl:async()=>response});await assert.rejects(()=>api.recommendations('tenrai-523'),e=>e.status===502);
+ }
+ const {api}=fixture({fetchImpl:async()=>json({data:[]})});assert.deepEqual(await api.recommendations('tenrai-523'),[]);
+});

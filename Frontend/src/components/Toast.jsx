@@ -1,7 +1,7 @@
 import { viMessage } from '../i18n/vi.js';
 import React from 'react';
 import toast, { Toaster } from 'react-hot-toast';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { FaCheckCircle, FaExclamationTriangle, FaSpinner, FaInfoCircle, FaTimes } from 'react-icons/fa';
 import formgirl2 from '../assets/formgirl2.webp';
 // Toast Message Component with the correct design and a functional close button
@@ -33,7 +33,7 @@ const ToastMessage = ({ t, title, message, description, type }) => {
   };
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, x: 50 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 50, transition: { duration: 0.2 } }}
@@ -48,12 +48,13 @@ const ToastMessage = ({ t, title, message, description, type }) => {
         {description && <p className="mt-1 text-xs text-gray-500">{viMessage(description)}</p>}
       </div>
       <button
+        aria-label="Đóng thông báo"
         onClick={() => toast.dismiss(t.id)} // Logic to close the toast
         className="ml-2 -mr-1 p-1 rounded-full text-gray-500 hover:bg-gray-700 hover:text-white transition-colors"
       >
         <FaTimes size={14} />
       </button>
-    </motion.div>
+    </Motion.div>
   );
 };
 

@@ -3,10 +3,10 @@ import React, { useRef, useState, useEffect } from 'react';
 import { FaPlay, FaClock, FaServer, FaChevronLeft, FaChevronRight, FaHistory } from 'react-icons/fa';
 import { MdVideoLibrary, MdDateRange } from 'react-icons/md';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import Title from './Title';
 import { useDispatch } from 'react-redux';
-import { setEpisodeImage, clearEpisodeImage } from '../redux/apifetch/GetanimeDataSlice';
+import { setEpisodeImage } from '../redux/apifetch/GetanimeDataSlice';
 
 export default function EpisodeHistory({ historyData = [], name = "Lịch sử xem của bạn", scroll = false }) {
   const safeData = Array.isArray(historyData) ? historyData : [];
@@ -78,7 +78,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
       dispatch(setEpisodeImage(item.EpisodeImage));
       navigate(`/episodes/${item.animeId}/${item.animeName}/${item.server}/${item.category}/${encodeURIComponent(item.episodeId)}`)}}
      key={index}>
-      <motion.div
+      <Motion.div
         {...(!scroll ? {
           initial: { opacity: 0, },
           whileInView: { opacity: 1 },
@@ -147,7 +147,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
             </div>
           </div>
         </div>
-      </motion.div>
+      </Motion.div>
     </div>
   );
 
@@ -187,7 +187,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
             <button
               onClick={scrollLeft}
               className="hidden md:flex absolute -left-10 top-1/2 -translate-y-1/2 z-30 w-10 h-10 text-gray-400 hover:text-[#f47521] rounded-full items-center justify-center transition-all duration-300 backdrop-blur-sm"
-              title="Cuộn sang trái"
+              title="Cuộn sang trái" aria-label="Cuộn sang trái"
             >
               <FaChevronLeft size={20} />
             </button>
@@ -198,7 +198,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
             <button
               onClick={scrollRight}
               className="hidden md:flex absolute -right-10 top-1/2 -translate-y-1/2 z-30 w-10 h-10  text-gray-400 hover:text-[#f47521] rounded-full items-center justify-center transition-all duration-300 backdrop-blur-sm"
-              title="Cuộn sang phải"
+              title="Cuộn sang phải" aria-label="Cuộn sang phải"
             >
               <FaChevronRight size={20} />
             </button>

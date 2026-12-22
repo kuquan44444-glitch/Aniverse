@@ -1,6 +1,6 @@
 import {useEffect} from 'react'
 import {useSelector, useDispatch} from 'react-redux';
-import {fetchCardAnimeData} from '../redux/apifetch/GetanimeDataSlice';
+import {fetchCardAnimeData,fetchAnimeRecommendations,clearRecommendations} from '../redux/apifetch/GetanimeDataSlice';
 import {useParams} from 'react-router-dom';
 import Season from '../components/Season';
 import {useOfficialCatalog} from '../hooks/useOfficialCatalog.js';
@@ -23,8 +23,17 @@ export default function Anime() {
 
     const raw = CardAnimeData?.data?.data;
     const data=raw?.anime?.info?.id===id?raw:null;
-    const relatedAnimes = CardAnimeData?.data?.data?.relatedAnimes;
-    const recommendedAnimes = CardAnimeData?.data?.data?.recommendedAnimes;
+    const relatedAnimes = Array.isArray(data?.relatedAnimes)?data.relatedAnimes:[];
+    const recommendationData=useSelector(state=>state.AnimeData.RecommendationsData);
+    const canRecommend=data?.source==='tenrai';
+    useEffect(()=>{
+        if(!canRecommend)return;
+        const task=dispatch(fetchAnimeRecommendations(id));
+        return()=>{task.abort();dispatch(clearRecommendations());};
+    },[id,canRecommend,dispatch]);
+    const recommendations=recommendationData?.id===id?recommendationData.animes:(data?.recommendedAnimes||[]);
+    const relatedIds=new Set(relatedAnimes.map(item=>item.id));
+    const recommendedAnimes=Array.isArray(recommendations)?recommendations.filter(item=>item.id!==id&&!relatedIds.has(item.id)):[];
 
 
     if (!loading && (error || CardAnimeData?.success === false)) {
@@ -57,7 +66,7 @@ export default function Anime() {
           
             <MoreInfo data={data}/>
            
-            <Motion.div
+            {relatedAnimes.length>0&&<Motion.div
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
@@ -66,9 +75,9 @@ export default function Anime() {
               className='mt-10'
             >
                 <AnimeCards data={relatedAnimes} name={"Liên quan"} scroll={true}  />
-            </Motion.div>
+            </Motion.div>}
 
-            <Motion.div
+            {recommendedAnimes.length>0&&<Motion.div
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
@@ -77,7 +86,7 @@ export default function Anime() {
               className='mt-5'
             >
                 <AnimeCards data={recommendedAnimes} name={"Đề xuất"} scroll={true}  />
-            </Motion.div>
+            </Motion.div>}
         </div>
     )
 }

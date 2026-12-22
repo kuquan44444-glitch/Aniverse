@@ -5,7 +5,7 @@ import {getOfficialSeries} from '../Backend/services/official-episode-catalog.js
 const reply=(value,status=200,cache=false)=>Response.json(value,{status,headers:{'Cache-Control':cache?'public, max-age=120, s-maxage=300':'no-store','X-Content-Type-Options':'nosniff'}});
 const routes=[
  [ /^\/api\/anime\/getdata$/,(api,req)=>api.home(),[]],
- [ /^\/api\/anime\/tenrai\/search$/,(api,req)=>api.search(req.query.q,req.query),[]],
+ [ /^\/api\/anime\/tenrai\/search$/,(api,req)=>api.search(req.query.q,req.query,20,req.query.page??1),[]],
  [ /^\/api\/anime\/tenrai\/suggest$/,async(api,req)=>({suggestions:(await api.search(req.query.q,{},5)).animes}),[]],
  [ /^\/api\/anime\/animedata\/([^/]+)$/,(api,req)=>api.detail(req.params.id),['id']],
  [ /^\/api\/anime\/category\/([^/]+)\/([^/]+)$/,(api,req)=>api.category(req.params.name,req.params.page),['name','page']],

@@ -3,7 +3,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { FaPlay, FaChevronLeft, FaChevronRight, FaUsers, FaVideo, FaTv } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import LoadingAnimation from "./LoadingAnimation";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 
 export default function MoreInfo({ data }) {
   // Move all hooks before any early returns
@@ -27,8 +27,8 @@ export default function MoreInfo({ data }) {
       setShowRight(scrollLeft + clientWidth < scrollWidth - 1);
     };
     updateScroll();
-    promoRef.current?.addEventListener("scroll", updateScroll);
-    return () => promoRef.current?.removeEventListener("scroll", updateScroll);
+    const el=promoRef.current;el?.addEventListener("scroll", updateScroll);
+    return () => el?.removeEventListener("scroll", updateScroll);
   }, [promotionalVideos.length]);
 
   useEffect(() => {
@@ -40,8 +40,8 @@ export default function MoreInfo({ data }) {
       setShowRightS(scrollLeft + clientWidth < scrollWidth - 1);
     };
     update();
-    seasonRef.current?.addEventListener("scroll", update);
-    return () => seasonRef.current?.removeEventListener("scroll", update);
+    const el=seasonRef.current;el?.addEventListener("scroll", update);
+    return () => el?.removeEventListener("scroll", update);
   }, [seasons.length]);
 
   // Show loading animation while data is loading
@@ -63,7 +63,7 @@ export default function MoreInfo({ data }) {
 
         {/* Seasons Section */}
         {seasons.length > 0 && (
-          <motion.div 
+          <Motion.div
           initial={{ opacity: 0, y: 60 }}
           whileInView={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -40 }}
@@ -80,6 +80,7 @@ export default function MoreInfo({ data }) {
             {showLeftS && (
               <button 
                 onClick={() => seasonRef.current.scrollBy({ left: -600, behavior: "smooth" })}
+                aria-label="Cuộn mùa phim sang trái"
                 className="hidden md:flex absolute -left-2 top-1/2 -translate-y-1/4 text-gray-400 hover:text-[#f47521] p-3 rounded-full z-20 transition-all duration-300"
               >
                 <FaChevronLeft size={22} />
@@ -89,6 +90,7 @@ export default function MoreInfo({ data }) {
             {showRightS && (
               <button 
                 onClick={() => seasonRef.current.scrollBy({ left: 600, behavior: "smooth" })}
+                aria-label="Cuộn mùa phim sang phải"
                 className="hidden md:flex absolute -right-2 top-1/2 -translate-y-1/4 text-gray-400 hover:text-[#f47521] p-3 rounded-full z-20 transition-all duration-300"
               >
                 <FaChevronRight size={22} />
@@ -140,12 +142,12 @@ export default function MoreInfo({ data }) {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* Promotional Videos Section */}
         {promotionalVideos.length > 0 && (
-          <motion.div 
+          <Motion.div
           initial={{ opacity: 0, y: 60 }}
           whileInView={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -40 }}
@@ -162,6 +164,7 @@ export default function MoreInfo({ data }) {
             {showLeft && (
               <button 
                 onClick={() => promoRef.current.scrollBy({ left: -800, behavior: "smooth" })}
+                aria-label="Cuộn video giới thiệu sang trái"
                 className="hidden md:flex absolute -left-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#f47521] p-3 rounded-full z-20 transition-all duration-300"
               >
                 <FaChevronLeft size={22} />
@@ -171,6 +174,7 @@ export default function MoreInfo({ data }) {
             {showRight && (
               <button 
                 onClick={() => promoRef.current.scrollBy({ left: 800, behavior: "smooth" })}
+                aria-label="Cuộn video giới thiệu sang phải"
                 className="hidden md:flex absolute -right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#f47521] p-3 rounded-full z-20 transition-all duration-300"
               >
                 <FaChevronRight size={22} />
@@ -219,12 +223,12 @@ export default function MoreInfo({ data }) {
                 </a>
               ))}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* Characters & Voice Actors Section */}
         {charactersVoiceActors.length > 0 && (
-              <motion.div 
+              <Motion.div
               initial={{ opacity: 0, y: 60 }}
               whileInView={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -40 }}
@@ -288,7 +292,7 @@ export default function MoreInfo({ data }) {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </div>
     </section>

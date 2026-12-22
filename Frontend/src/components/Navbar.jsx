@@ -1,5 +1,5 @@
 import { viLabel } from '../i18n/vi.js';
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import {
   FaSearch,
@@ -175,7 +175,7 @@ export default function Navbar() {
                 <FaBars size={20} />
               </button>
               
-              <Link to="/" className="flex items-center gap-2">
+              <Link to="/" aria-label="Trang chủ" className="flex items-center gap-2">
                 <div className="text-2xl font-bold text-white hover:text-[#f47521] transition-colors duration-500">
                   <img src={logo} alt="" className="w-24 rotate-[3deg]" />
                 </div>
@@ -389,7 +389,7 @@ export default function Navbar() {
             <div className="flex items-center gap-3">
               {/* Search Icon */}
               <NavLink 
-                to="/search" 
+                to="/search" aria-label="Tìm kiếm anime"
                 className={({ isActive }) => `p-2 rounded-full transition-all duration-500 ${
                   isActive ? 'text-[#f47521]  ring-2 ring-[#f47521] bg-[#f47521]/10' : 'text-white hover:text-[#f47521] ring-[#f47521]'
                 }`}

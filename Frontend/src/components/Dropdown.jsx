@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useState, useRef, useEffect } from 'react';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { FaChevronDown, FaSearch } from 'react-icons/fa';
 
 export default function Dropdown({ options, value, onChange, placeholder = "Chọn", searchable = true, className = '' }) {
@@ -36,20 +36,20 @@ export default function Dropdown({ options, value, onChange, placeholder = "Ch�
 
   return (
     <div ref={containerRef} className={`relative w-full ${className}`}>
-      <div
-        className="flex items-center justify-between bg-slate-900 border border-gray-700 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 cursor-pointer hover:border-[#f47521] transition-all text-xs sm:text-sm text-[#F1EFEC] min-h-[36px]"
+      <button type="button"
+        className="w-full flex items-center justify-between bg-slate-900 border border-gray-700 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 cursor-pointer hover:border-[#f47521] transition-all text-xs sm:text-sm text-[#F1EFEC] min-h-[36px]"
         onClick={() => setIsOpen(v => !v)}
-        tabIndex={0}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setIsOpen(v => !v); }}
+        aria-label={placeholder}
+        onKeyDown={e=>{if(e.key==='Escape')setIsOpen(false);}}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
         <span className={`truncate ${!selected ? 'text-gray-400' : ''}`}>{selected ? selected.label : placeholder}</span>
         <FaChevronDown className={`ml-2 w-3 h-3 text-[#f47521] transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-      </div>
+      </button>
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <Motion.div
             key="dropdown-menu"
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -65,12 +65,13 @@ export default function Dropdown({ options, value, onChange, placeholder = "Ch�
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Tìm kiếm..."
+                  aria-label={`Tìm lựa chọn: ${placeholder}`}
                   className="bg-transparent outline-none text-xs sm:text-sm flex-1 w-full text-center text-[#F1EFEC] placeholder-gray-500"
                   autoFocus
                 />
               </div>
             )}
-            <div className="py-2 px-2">
+            <div className="py-2 px-2" role="listbox" aria-label={placeholder}>
               {filteredOptions.length === 0 ? (
                 <div className="px-4 py-2 text-xs text-gray-500 text-center">Không có lựa chọn</div>
               ) : (
@@ -79,7 +80,8 @@ export default function Dropdown({ options, value, onChange, placeholder = "Ch�
                     key={opt.value}
                     className={`w-full px-4 py-2 text-xs sm:text-sm cursor-pointer hover:bg-gray-800 hover:text-[#f47521] rounded transition-all text-center ${value === opt.value ? 'bg-[#f47521]/80 text-white font-semibold' : 'text-[#F1EFEC]'}`}
                     onClick={() => { onChange(opt.value); setIsOpen(false); }}
-                    role="option"
+                    role="option" tabIndex={0}
+                    onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onChange(opt.value);setIsOpen(false);}else if(e.key==='Escape')setIsOpen(false);}}
                     aria-selected={value === opt.value}
                   >
                     {opt.label}
@@ -87,7 +89,7 @@ export default function Dropdown({ options, value, onChange, placeholder = "Ch�
                 ))
               )}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>
