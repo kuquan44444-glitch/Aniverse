@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,useCallback} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,useCallback} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {FaPlay,FaSearch,FaServer} from 'react-icons/fa';
 import {MdVideoLibrary} from 'react-icons/md';
@@ -45,52 +45,125 @@ const playerMessages={
 const retryable=new Set(['removed','embedding','identity','temporary','invalid','connection']);
 const errorStatus=code=>({2:'invalid',5:'temporary',100:'removed',101:'embedding',150:'embedding',153:'identity'})[code]||'temporary';
 
-function OfficialFrame({episode,onPlaying,onStatus}){
+// The official API reports the URL of the current video, not an ID on each
+// event. Validate it before accepting events from a reused iframe.
+function currentVideoId(player){
+ if(typeof player?.getVideoUrl!=='function')return undefined;
+ try{
+   const u=new URL(player.getVideoUrl());
+   if(u.protocol!=='https:'||!['www.youtube.com','youtube.com','m.youtube.com'].includes(u.hostname))return null;
+   const id=u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.startsWith('/embed/')?u.pathname.split('/')[2]:null;
+   return validVideoId(id)?id:null;
+ }catch{return null;}
+}
+
+function OfficialFrame({episode,onPlaying,onStatus,controlRef}){
  const host=useRef(null),callback=useRef(onPlaying),isPlaying=useRef(false);
+ const initial=useRef(episode),desired=useRef(episode),[generation,setGeneration]=useState(0);
  useEffect(()=>{
    callback.current=onPlaying;
-   // When a guest logs in during verified playback, preserve history behavior.
-   if(isPlaying.current)callback.current?.();
- },[onPlaying]);
+   // Preserve history for a login during playback, only for the actual episode.
+   if(isPlaying.current&&controlRef.current?.confirmedPlaying())callback.current?.(desired.current);
+ },[onPlaying,controlRef]);
+ // A URL/catalog change outside an accepted user gesture, or a not-ready API,
+ // falls back to a fresh ordinary embed. A successfully loaded episode does
+ // not change the iframe src or destroy the YT.Player instance.
+ useLayoutEffect(()=>{
+   if(desired.current.videoId!==episode.videoId){
+     desired.current=episode;initial.current=episode;isPlaying.current=false;
+     setGeneration(g=>g+1);
+   }
+ },[episode]);
  useEffect(()=>{
-   let active=true,player,current='loading';
+   let active=true,player,ready=false,reused=false,current='loading',expected=initial.current,timer;
    const node=document.createElement('iframe');
-   node.className='h-full w-full';node.title=episode.title;
-   node.src='https://www.youtube.com/embed/'+episode.videoId+'?'+new URLSearchParams({autoplay:'1',rel:'0',playsinline:'1',enablejsapi:'1',origin:location.origin});
+   node.className='h-full w-full';node.title=expected.title;
+   node.src='https://www.youtube.com/embed/'+expected.videoId+'?'+new URLSearchParams({autoplay:'1',rel:'0',playsinline:'1',enablejsapi:'1',origin:location.origin});
    node.referrerPolicy='strict-origin-when-cross-origin';
    node.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
    node.allowFullscreen=true;host.current.appendChild(node);
+   const valid=()=>active&&desired.current.videoId===expected.videoId;
+   const matches=()=>{
+     const actual=currentVideoId(player);
+     // For a newly created iframe only, allow missing identity for readiness
+     // and errors. A reused iframe must report the selected video's ID.
+     return valid()&&(actual===expected.videoId||(!reused&&(actual===undefined||actual===null)));
+   };
+   const confirmedPlaying=()=>{
+     if(!valid()||!isPlaying.current)return false;
+     const actual=currentVideoId(player);
+     if(actual!==expected.videoId&&(reused||actual!==undefined))return false;
+     return !reused||player.getPlayerState?.()===1;
+   };
    const publish=state=>{
-     if(!active)return;
+     if(!valid())return;
      current=state;isPlaying.current=state==='playing';onStatus(state);
    };
-   publish('loading');
-   const readyTimer=setTimeout(()=>{if(current==='loading')publish('connection');},20000);
+   const armTimeout=()=>{
+     clearTimeout(timer);
+     timer=setTimeout(()=>{if(current==='loading'||current==='buffering')publish('connection');},20000);
+   };
+   const control={
+     confirmedPlaying,
+     load(next){
+       if(!valid()||!ready||!validVideoId(next?.videoId)||typeof player?.loadVideoById!=='function'||typeof player?.getVideoUrl!=='function'||typeof player?.getPlayerState!=='function')return false;
+       const previous=expected,wasReused=reused;
+       expected=next;desired.current=next;reused=true;node.title=next.title;
+       publish('loading');armTimeout();
+       try{
+         // Intentionally synchronous in the site's click/change handler.
+         // Preserve browser user activation when possible; never force mute.
+         player.loadVideoById({videoId:next.videoId,startSeconds:0});
+         return true;
+       }catch{
+         clearTimeout(timer);expected=previous;desired.current=previous;reused=wasReused;
+         ready=false;isPlaying.current=false;
+         return false;
+       }
+     }
+   };
+   controlRef.current=control;
+   publish('loading');armTimeout();
    youtubeApi().then(YT=>{
      if(!active||!node.isConnected)return;
-     const playing=()=>{clearTimeout(readyTimer);publish('playing');if(active)callback.current?.();};
+     const playing=()=>{
+       if(!matches())return;
+       const actual=currentVideoId(player);
+       if(reused&&(actual!==expected.videoId||player.getPlayerState?.()!==YT.PlayerState.PLAYING))return;
+       clearTimeout(timer);publish('playing');
+       if(confirmedPlaying())callback.current?.(expected);
+     };
      player=new YT.Player(node,{events:{
        onReady:event=>{
          if(!active)return;
-         clearTimeout(readyTimer);
+         ready=true;
+         if(!valid())return;
+         clearTimeout(timer);
          if(event.target.getPlayerState?.()===YT.PlayerState.PLAYING)playing();
          else if(current==='loading'||current==='connection')publish('ready');
        },
        onStateChange:event=>{
-         if(!active)return;
+         if(!matches()||(reused&&player.getPlayerState?.()!==event.data))return;
          if(event.data!==YT.PlayerState.PLAYING)isPlaying.current=false;
          if(event.data===YT.PlayerState.PLAYING)playing();
          else if(!retryable.has(current)&&current!=='blocked'){
            const states={0:'ended',2:'paused',3:'buffering',5:'ready'};
-           if(states[event.data]){clearTimeout(readyTimer);publish(states[event.data]);}
+           if(states[event.data]){
+             if(event.data!==3||!reused)clearTimeout(timer);
+             publish(states[event.data]);
+           }
          }
        },
-       onError:event=>{clearTimeout(readyTimer);publish(errorStatus(event.data));},
-       onAutoplayBlocked:()=>{clearTimeout(readyTimer);if(!retryable.has(current))publish('blocked');}
+       onError:event=>{if(matches()){clearTimeout(timer);publish(errorStatus(event.data));}},
+       onAutoplayBlocked:()=>{if(matches()){clearTimeout(timer);if(!retryable.has(current))publish('blocked');}}
      }});
-   }).catch(()=>{clearTimeout(readyTimer);publish('connection');});
-   return()=>{active=false;isPlaying.current=false;clearTimeout(readyTimer);try{player?.destroy();}catch{/* iframe is removed below */}node.remove();};
- },[episode.videoId,episode.title,onStatus]);
+   }).catch(()=>{clearTimeout(timer);publish('connection');});
+   return()=>{
+     active=false;isPlaying.current=false;clearTimeout(timer);
+     if(controlRef.current===control)controlRef.current=null;
+     try{player?.destroy();}catch{/* iframe is removed below */}node.remove();
+   };
+ },[generation,onStatus,controlRef]);
  return <div ref={host} className="h-full w-full"/>;
 }
 
@@ -104,7 +177,7 @@ export default function OfficialEpisodePlayer({animeId}){
  const [search,setSearch]=useState('');
  const user=useSelector(selectUser),dispatch=useDispatch();
  const location=useLocation(),navigate=useNavigate();
- const saved=useRef(new Set());
+ const saved=useRef(new Set()),playerControl=useRef(null);
  const raw=useSelector(state=>state.AnimeData.CardAnimeData?.data?.data?.anime?.info);
  const anime=raw?.id===animeId?raw:null;
  const poster=anime?.poster||'/anime-placeholder.svg';
@@ -117,17 +190,19 @@ export default function OfficialEpisodePlayer({animeId}){
    if(series&&!anime)dispatch(fetchCardAnimeData(animeId));
    // Detail metadata is optional: the verified video can open immediately.
  },[animeId,series,anime,dispatch]);
- const onPlaying=useCallback(()=>{
+ const onPlaying=useCallback(played=>{
+   const episode=episodes.find(e=>e.videoId===played?.videoId);
    if(!user?.token||!episode||!series)return;
    const key=(user.userId||user.id||user._id||user.username)+':'+episode.videoId;
    if(saved.current.has(key))return;
    saved.current.add(key);
    dispatch(addToHistory({token:user.token,animeId,animeName:series.title,episodeId:episode.videoId,episodeNumber:episode.number,server:'YouTube',category:series.language.includes('lồng tiếng')?'dub':'sub',EpisodeImage:poster})).then(result=>{if(!addToHistory.fulfilled.match(result))saved.current.delete(key);});
- },[user,episode,poster,series,animeId,dispatch]);
+ },[user,episodes,poster,series,animeId,dispatch]);
  const choose=(e,returnToPlayer=false)=>{
    if(!e||!episodes.some(v=>v.videoId===e.videoId))return;
+   if(e.videoId===episode?.videoId){if(returnToPlayer)window.scrollTo({top:0,left:0,behavior:'smooth'});return;}
+   playerControl.current?.load(e);
    if(returnToPlayer)window.scrollTo({top:0,left:0,behavior:'smooth'});
-   if(e.videoId===episode?.videoId)return;
    const params=new URLSearchParams(location.search);params.set('episode',e.videoId);
    navigate({pathname:location.pathname,search:'?'+params.toString()},{replace:true,state:{preservePlaybackScroll:true}});
  };
@@ -141,7 +216,7 @@ export default function OfficialEpisodePlayer({animeId}){
   <div className="w-full">
    <div className="w-full max-w-screen-lg py-4 mx-auto">
     <div id="official-episodes" className="relative w-full aspect-video min-h-[200px] bg-black">
-     {episode?<OfficialFrame key={episode.videoId+":"+attempt} episode={episode} onStatus={setPlayStatus} onPlaying={onPlaying}/>:
+     {episode?<OfficialFrame key={attempt} episode={episode} controlRef={playerControl} onStatus={setPlayStatus} onPlaying={onPlaying}/>:
        <div className="flex items-center justify-center h-full text-center px-4 text-gray-300">{loading?'Đang tải tập phim…':catalog.status==='error'?'Chưa xác nhận được tập phim. Vui lòng thử lại danh sách.':'Tập này chưa có nguồn phát khả dụng.'}</div>}
     </div>
     {/* Site-owned controls sit OUTSIDE the native YouTube iframe. */}
