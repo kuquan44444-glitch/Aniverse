@@ -54,7 +54,7 @@ try{
    await p.locator('#official-episodes iframe').waitFor();
    await wait(300);
    await tap(p,p.frameLocator('#official-episodes iframe').getByText('Play',{exact:true}));
-   const second=p.getByRole('button',{name:'Tập 2',exact:true});await second.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await wait(350);
+   const second=p.getByRole('button',{name:'Tập tiếp',exact:true});await second.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await wait(350);
    const before=await snap(p);
    await tap(p,second);
    await wait(600);

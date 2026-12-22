@@ -22,7 +22,7 @@ export default {async fetch(request,env,ctx){
  if(official){
   const id=official[1];if(!getOfficialSeries(id))return reply({episodes:[],automatic:false},200);
   // Canonical cache key excludes user-supplied query strings; only 3 fixed mappings consume quota.
-  const cacheKey=new Request(url.origin+'/api/anime/official-episodes/'+id);
+  const cacheKey=new Request(url.origin+'/api/anime/official-episodes/'+id+'?catalog=playlist-v2');
   try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch{}
   const result=await listOfficialEpisodes(id,{apiKey:env.YOUTUBE_API_KEY});
   const response=Response.json(result,{headers:{'Cache-Control':result.automatic?'public, max-age=600, s-maxage=21600':'public, max-age=120, s-maxage=600','X-Content-Type-Options':'nosniff'}});
