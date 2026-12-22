@@ -1,8 +1,10 @@
-import React, {useEffect} from 'react'
+import React, {useEffect,useState,useCallback} from 'react'
 import {useSelector, useDispatch} from 'react-redux';
 import {fetchCardAnimeData} from '../redux/apifetch/GetanimeDataSlice';
 import {useParams} from 'react-router-dom';
 import Season from '../components/Season';
+import OfficialEpisodePlayer from '../components/OfficialEpisodePlayer';
+import {verifiedEpisodes} from '../../../Backend/services/official-episode-catalog.js';
 import MoreInfo from '../components/MoreInfo';
 import AnimeCards from '../components/AnimeCards'
 import LoadingAnimation from '../components/LoadingAnimation';
@@ -12,6 +14,9 @@ import { motion } from 'framer-motion';
 export default function Anime() {
     const dispatch = useDispatch();
     const {id} = useParams();
+    const [available,setAvailable]=useState(()=>verifiedEpisodes(id).length>0);
+    const onAvailability=useCallback(value=>setAvailable(value),[]);
+    useEffect(()=>setAvailable(verifiedEpisodes(id).length>0),[id]);
     useEffect(() => {
         dispatch(fetchCardAnimeData(id));
     }, [dispatch, id]);
@@ -46,10 +51,11 @@ export default function Anime() {
               viewport={{ once: false, margin: "-80px" }}
               transition={{ duration: .6}}
             >
-                <Season data={data}/>
+                <Season data={data} hasEmbeddedEpisodes={available}/>
             </motion.div>
            
           
+            {data.source === "tenrai" && <OfficialEpisodePlayer key={id} animeId={id} onAvailability={onAvailability}/>}
             {data.source === "tenrai" && <section id="official-watch" className="max-w-7xl mx-auto px-6 py-6 text-white">
               <h2 className="text-xl font-bold text-[#f47521] mb-3">Xem từ dịch vụ chính thức</h2>
               <p className="text-gray-400 text-sm mb-4">Tùy khu vực, dịch vụ có thể yêu cầu đăng nhập hoặc trả phí.</p>

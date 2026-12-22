@@ -8,7 +8,7 @@ const error=(status,message)=>Object.assign(new Error(message),{status});
 const json=(body,status=200,headers={})=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const fail=(status,message)=>json({success:false,message},status,status===429?{'Retry-After':'600'}:{});
 const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const unb64=s=>{if(!/^[a-zA-Z0-9_-]+$/.test(s))throw new Error('bad base64');return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));};
+const unb64=s=>{if(!/^[a-zA-Z0-9_-]+$/.test(s))throw new Error('bad base64');const bytes=Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));if(b64(bytes)!==s)throw new Error('noncanonical base64');return bytes;};
 const encode=s=>b64(encoder.encode(JSON.stringify(s)));
 const random=()=>crypto.randomUUID();
 const now=()=>Date.now();

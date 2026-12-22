@@ -1,0 +1,8 @@
+# AnimeVN – Phát anime qua YouTube chính thức
+- Danh mục: Tenrai, giữ nguyên ID MAL. Nguồn phát được tích hợp: Muse Việt Nam, kênh YouTube UCott96qGP5ADmsB_yNQMvDA.
+- Đối chiếu chính xác 3 bộ: 5114 Fullmetal Alchemist: Brotherhood (tập 1, 2), 63347 The World Is Dancing (tập 1), 62435 The World's Strongest Rearguard (tập 1). Ngày 22/12/2026, YouTube oEmbed của cả 4 video trả 200 với tác giả Muse Việt Nam và mã iframe. Không khẳng định quyền hoặc khả năng phát tại mọi vùng; YouTube áp dụng điều kiện của chủ nội dung.
+- Trang chi tiết có player YouTube chính thức, đổi tập, fullscreen theo player. Không tự phát, không tải xuống, không giải mã video, không proxy hoặc vượt hạn chế vùng.
+- Tự cập nhật tùy chọn: bật YouTube Data API v3 trong Google Cloud và thêm secret Production `YOUTUBE_API_KEY` vào Cloudflare Pages animevn. Chỉ truy vấn kênh và bí danh tiếng Việt đã đối chiếu theo từng MAL ID; kiểm tra channelId, public, embeddable, region VN, tên tập/duration; không tự ghép trailer hay phim khác. Cache 6 giờ theo từng phim. Không có key vẫn dùng 4 tập đã xác minh; thêm bộ mới cần đối chiếu bí danh/kênh trước. Ani-One Vietnam là nguồn phù hợp kế tiếp, chưa tích hợp video cụ thể.
+- API: `GET /api/anime/official-episodes/tenrai-5114`. Tập là YouTube video ID hợp lệ, không URL stream. Nếu gặp lỗi phát, mở video gốc chính thức; không bypass.
+- Kiểm thử: `node --test Backend/test/*.test.js`; `Frontend/test/official-episodes-browser.mjs` kiểm tra đổi tập và không ghép sai phim với dữ liệu mô phỏng.
+- Docs chính thức: https://developers.google.com/youtube/data/reference/rest/v3/search/list và https://developers.google.com/youtube/player_parameters.

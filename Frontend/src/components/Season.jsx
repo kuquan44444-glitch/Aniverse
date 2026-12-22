@@ -18,7 +18,7 @@ import { addToFavorites, addToWatchlist } from '../redux/apifetch/userAnime';
 import { useToast } from './Toast';
 
 
-export default function Season({ data }) {
+export default function Season({ data, hasEmbeddedEpisodes=false }) {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const user = useSelector(selectUser);
@@ -139,7 +139,7 @@ export default function Season({ data }) {
                                     <div 
                                     onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasOfficial) document.getElementById("official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
@@ -279,18 +279,18 @@ export default function Season({ data }) {
                             <div className="flex flex-wrap items-center gap-3">
                                 <button onClick={
                                     () => {
-                                        if (metadataOnly) { if (hasOfficial) document.getElementById("official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                        if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                             }/${name}`)
                                         dispatch(clearEpisodeImage());
                                         dispatch(setEpisodeImage(poster));
                                     }
                                 }
-                                    disabled={metadataOnly && !hasOfficial}
+                                    disabled={metadataOnly && !hasOfficial && !hasEmbeddedEpisodes}
                                     className="group relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-3 py-4 rounded-xl transition-all duration-300">
                                     <div className="relative flex items-center gap-1">
                                         <FaPlay size={15} />
-                                        <span className="text-sm font-bold">{metadataOnly ? (hasOfficial ? "XEM CHÍNH THỨC" : "CHƯA CÓ NGUỒN PHÁT") : "XEM PHIM"}</span>
+                                        <span className="text-sm font-bold">{hasEmbeddedEpisodes ? "XEM PHIM" : metadataOnly ? (hasOfficial ? "XEM CHÍNH THỨC" : "CHƯA CÓ NGUỒN PHÁT") : "XEM PHIM"}</span>
                                     </div>
                                 </button>
 
@@ -502,18 +502,18 @@ export default function Season({ data }) {
                                 <div className="flex flex-wrap items-center gap-4 mb-5">
                                     <button onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasOfficial) document.getElementById("official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
                                             dispatch(setEpisodeImage(poster));
                                         }
                                     }
-                                        disabled={metadataOnly && !hasOfficial}
+                                        disabled={metadataOnly && !hasOfficial && !hasEmbeddedEpisodes}
                                         className="group relative overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed bg-[#f47521] hover:bg-[#ff6600] text-black font-bold px-8 py-4 rounded-xl transition-all duration-300   transform">
                                         <div className="relative flex items-center gap-3">
                                             <FaPlay size={18} />
-                                            <span className="text-base font-bold">{metadataOnly ? (hasOfficial ? "XEM CHÍNH THỨC" : "CHƯA CÓ NGUỒN PHÁT") : "XEM PHIM"}</span>
+                                            <span className="text-base font-bold">{hasEmbeddedEpisodes ? "XEM PHIM" : metadataOnly ? (hasOfficial ? "XEM CHÍNH THỨC" : "CHƯA CÓ NGUỒN PHÁT") : "XEM PHIM"}</span>
                                         </div>
                                     </button>
 
@@ -615,7 +615,7 @@ export default function Season({ data }) {
                                     <div 
                                     onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasOfficial) document.getElementById("official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes || hasOfficial) document.getElementById(hasEmbeddedEpisodes ? "official-episodes" : "official-watch")?.scrollIntoView({behavior:"smooth"}); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());

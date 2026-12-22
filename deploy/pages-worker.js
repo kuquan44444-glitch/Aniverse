@@ -1,5 +1,7 @@
 import {createTenrai,catalogResponse} from '../Backend/services/tenrai.js';
 import {handleD1Api} from '../Backend/services/d1-account.js';
+import {listOfficialEpisodes} from '../Backend/services/youtube-official.js';
+import {getOfficialSeries} from '../Backend/services/official-episode-catalog.js';
 const reply=(value,status=200,cache=false)=>Response.json(value,{status,headers:{'Cache-Control':cache?'public, max-age=120, s-maxage=300':'no-store','X-Content-Type-Options':'nosniff'}});
 const routes=[
  [ /^\/api\/anime\/getdata$/,(api,req)=>api.home(),[]],
@@ -16,6 +18,17 @@ export default {async fetch(request,env,ctx){
  const accountResponse=await handleD1Api(request,env);
  if(accountResponse)return accountResponse;
  if(request.method!=='GET')return reply({success:false,message:'Chưa cấu hình backend tài khoản hoặc chức năng này không hỗ trợ.'},503);
+ const official = /^\/api\/anime\/official-episodes\/(tenrai-[1-9][0-9]{0,9})$/.exec(url.pathname);
+ if(official){
+  const id=official[1];if(!getOfficialSeries(id))return reply({episodes:[],automatic:false},200);
+  // Canonical cache key excludes user-supplied query strings; only 3 fixed mappings consume quota.
+  const cacheKey=new Request(url.origin+'/api/anime/official-episodes/'+id);
+  try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch{}
+  const result=await listOfficialEpisodes(id,{apiKey:env.YOUTUBE_API_KEY});
+  const response=Response.json(result,{headers:{'Cache-Control':result.automatic?'public, max-age=600, s-maxage=21600':'public, max-age=120, s-maxage=600','X-Content-Type-Options':'nosniff'}});
+  try{ctx.waitUntil(caches.default.put(cacheKey,response.clone()));}catch{}
+  return response;
+ }
  if(/^\/api\/anime\/(episodes|proxy-stream|animapper)/.test(url.pathname))return reply({success:false,message:'Nguồn phát cũ đã ngừng hoạt động hoặc chưa khả dụng.'},410);
  for(const [regex,handler,keys] of routes){
   const m=regex.exec(url.pathname);if(!m)continue;

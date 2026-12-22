@@ -18,6 +18,7 @@ export default function Home() {
     const dispatch = useDispatch();
     const user = useSelector(selectUser);
     const top10Animes = AnimeData?.data?.data?.top10Animes;
+    const officialAnimes = AnimeData?.data?.data?.officialAnimes || [];
     const poster1Data = AnimeData?.data?.data?.spotlightAnimes?.[6];
     const poster2Data = AnimeData?.data?.data?.spotlightAnimes?.[1];
     const poster3Data = AnimeData?.data?.data?.spotlightAnimes?.[2];
@@ -192,6 +193,7 @@ export default function Home() {
             }
 
 
+            {officialAnimes.length>0 && <section id="official-anime"><AnimeCards data={officialAnimes} name="Anime xem trực tiếp" scroll={true}/></section>}
             {sections1.map((item, index) => (
                 item?.data?.length > 0 && (
                     <motion.section

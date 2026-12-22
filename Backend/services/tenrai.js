@@ -1,3 +1,4 @@
+import {officialMalIds,getOfficialSeries} from './official-episode-catalog.js';
 // Public Tenrai catalog adapter; links out only to recognized licensed services.
 const BASE = 'https://api.tenrai.org/v1/';
 const ID = /^tenrai-([1-9][0-9]{0,9})$/;
@@ -111,12 +112,12 @@ export function createTenrai({fetchImpl=globalThis.fetch, now=Date.now, wait=ms=
   return {...await animeList({producers:p.mal_id,page:pageNumber(page)}),producerName:text(name).replace(/-/g,' ')};
  }
  async function home(){
-  const calls={trendingAnimes:animeList({order_by:'members_gained_7d',sort:'desc'}),recent:animeList({order_by:'added',sort:'desc'}),upcoming:top({filter:'upcoming'}),airing:top({filter:'airing'}),popular:top({filter:'bypopularity'}),favorite:top({filter:'favorite'}),completed:animeList({status:'complete',order_by:'end_date',sort:'desc'}),ranked:top(),genres:genres()};
+  const calls={trendingAnimes:animeList({order_by:'members_gained_7d',sort:'desc'}),recent:animeList({order_by:'added',sort:'desc'}),upcoming:top({filter:'upcoming'}),airing:top({filter:'airing'}),popular:top({filter:'bypopularity'}),favorite:top({filter:'favorite'}),completed:animeList({status:'complete',order_by:'end_date',sort:'desc'}),ranked:top(),official:animeList({ids:officialMalIds.join(','),limit:officialMalIds.length}),genres:genres()};
   const entries=Object.entries(calls),settled=await Promise.allSettled(entries.map(([,p])=>p));const out={};let failed=0;
   entries.forEach(([k],i)=>{if(settled[i].status==='fulfilled')out[k]=k==='genres'?settled[i].value.map(g=>g.name):settled[i].value.animes;else{out[k]=[];failed++;}});
   if(!out.popular.length&&!out.airing.length&&!out.trendingAnimes.length&&!out.ranked.length)throw new CatalogError(502,'Chưa tải được danh mục anime.');
   const spotlight=[...new Map([...out.trendingAnimes,...out.airing,...out.popular,...out.ranked].map(x=>[x.id,x])).values()].slice(0,10);
-  return {source:'tenrai',partial:failed>0,spotlightAnimes:spotlight,trendingAnimes:out.trendingAnimes,latestEpisodeAnimes:out.recent,topUpcomingAnimes:out.upcoming,topAiringAnimes:out.airing,mostPopularAnimes:out.popular,mostFavoriteAnimes:out.favorite,latestCompletedAnimes:out.completed,top10Animes:{ranked:out.ranked.slice(0,10),popular:out.popular.slice(0,10),favorite:out.favorite.slice(0,10)},genres:out.genres};
+  return {source:'tenrai',partial:failed>0,officialAnimes:out.official.filter(x=>getOfficialSeries(x.id)).map(x=>({...x,name:getOfficialSeries(x.id).title})),spotlightAnimes:spotlight,trendingAnimes:out.trendingAnimes,latestEpisodeAnimes:out.recent,topUpcomingAnimes:out.upcoming,topAiringAnimes:out.airing,mostPopularAnimes:out.popular,mostFavoriteAnimes:out.favorite,latestCompletedAnimes:out.completed,top10Animes:{ranked:out.ranked.slice(0,10),popular:out.popular.slice(0,10),favorite:out.favorite.slice(0,10)},genres:out.genres};
  }
  return {search,detail,category,genre,producer,home};
 }
