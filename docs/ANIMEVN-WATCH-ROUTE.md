@@ -1,0 +1,7 @@
+# Khôi phục trang phát riêng AnimeVN
+- Baseline: original Aniverse 883b5e9 (Season navigates to /episodes/:id/:name; Episodes video top 16:9 → title → source → episode cards), deployed 56c54fc (detail-page embed).
+- Restore the original watch route and reuse the existing Episodes layout classes. On mapped titles, select the first verified episode immediately; the detail page has no iframe or intermediate play button. One official YouTube iframe, native controls, autoplay=1 and playsinline=1; browser/provider playback rules still apply (do not force mute, extract streams or replace provider controls).
+- Clicking another episode replaces the episode query, keeps scroll, does not create extra history entries; reload and History resume the exact verified episode. Arbitrary unverified IDs never embed. Retired legacy source remains disabled.
+- History is written only on a confirmed YouTube PLAYING state, not on navigation. Metadata failure must not remove playback.
+- Rollback: previous production Pages deployment 8716d1db-4e16-481d-ab9a-c67b775bc5d3 (56c54fc), no D1 migration or API provider changes.
+- Browser regression: official-episodes-browser.mjs verifies route, iframe autoplay parameter, no intermediate cover, switch/reload, search and unknown-video handling; scroll-regression-browser.mjs verifies touch, delayed/failed home response, history and Back. Tests use controlled fixtures; real playback/autoplay remains browser-dependent.

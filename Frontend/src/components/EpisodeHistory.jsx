@@ -74,7 +74,7 @@ export default function EpisodeHistory({ historyData = [], name = "Lịch sử x
   const renderHistoryCard = (item, index) => (
     <div 
     onClick={() => {
-      if(item.server==="YouTube" && /^tenrai-\d+$/.test(item.animeId)){navigate(`/anime/${item.animeId}`,{state:{officialVideoId:item.episodeId}});return;}
+      if(item.server==="YouTube" && /^tenrai-\d+$/.test(item.animeId)){navigate(`/episodes/${item.animeId}/${encodeURIComponent(item.animeName)}?episode=${encodeURIComponent(item.episodeId)}`);return;}
       dispatch(setEpisodeImage(item.EpisodeImage));
       navigate(`/episodes/${item.animeId}/${item.animeName}/${item.server}/${item.category}/${encodeURIComponent(item.episodeId)}`)}}
      key={index}>

@@ -1,9 +1,8 @@
-import React, {useEffect,useState,useCallback} from 'react'
+import React, {useEffect} from 'react'
 import {useSelector, useDispatch} from 'react-redux';
 import {fetchCardAnimeData} from '../redux/apifetch/GetanimeDataSlice';
 import {useParams} from 'react-router-dom';
 import Season from '../components/Season';
-import OfficialEpisodePlayer from '../components/OfficialEpisodePlayer';
 import {verifiedEpisodes} from '../../../Backend/services/official-episode-catalog.js';
 import MoreInfo from '../components/MoreInfo';
 import AnimeCards from '../components/AnimeCards'
@@ -14,9 +13,7 @@ import { motion } from 'framer-motion';
 export default function Anime({navigationType}) {
     const dispatch = useDispatch();
     const {id} = useParams();
-    const [available,setAvailable]=useState(()=>verifiedEpisodes(id).length>0);
-    const onAvailability=useCallback(value=>setAvailable(value),[]);
-    useEffect(()=>setAvailable(verifiedEpisodes(id).length>0),[id]);
+    const available=verifiedEpisodes(id).length>0;
     useEffect(() => {
         dispatch(fetchCardAnimeData(id));
     }, [dispatch, id]);
@@ -57,7 +54,6 @@ export default function Anime({navigationType}) {
             </motion.div>
            
           
-            {data.source === "tenrai" && <OfficialEpisodePlayer key={id} animeId={id} navigationType={navigationType} anime={data.anime?.info} onAvailability={onAvailability}/>}
             <MoreInfo data={data}/>
            
             <motion.div 

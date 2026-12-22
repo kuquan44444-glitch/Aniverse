@@ -1,6 +1,6 @@
 // AOS removed
 import React, { useEffect, useState, lazy, Suspense } from 'react';
-import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import './App.css';
 import Category from './pages/Category';
 import Genre from './pages/Genre';
@@ -13,6 +13,8 @@ import Anime from './pages/Anime';
 import Producer from './pages/Producer'
 import { fetchAnimeData } from './redux/apifetch/GetanimeDataSlice';
 const Episodes=lazy(()=>import('./pages/Episodes'));
+const OfficialWatch=lazy(()=>import('./components/OfficialEpisodePlayer'));
+import {getOfficialSeries} from '../../Backend/services/official-episode-catalog.js';
 import Search from './pages/Search';
 import { setUser, selectUser } from './redux/apifetch/AuthSlicer';
 const Profile=lazy(()=>import('./pages/Profile'));
@@ -28,6 +30,11 @@ import LoadingAnimation from './components/LoadingAnimation';
 const routeFallback=<div className='min-h-screen flex items-center justify-center'><LoadingAnimation/></div>;
 
  
+
+function WatchRoute(){
+    const {id}=useParams();
+    return getOfficialSeries(id)?<OfficialWatch key={id} animeId={id}/>:<Episodes/>;
+}
 
 function App() {
     const dispatch = useDispatch();
@@ -128,9 +135,9 @@ function App() {
                         element={
                             <PageWrapper navigationType={navigationType}><Producer /></PageWrapper>
                         } />
-                    <Route  path="/episodes/:id/:name/:server?/:category?/:episodeId?"
+                    <Route  path="/episodes/:id/:name?/:server?/:category?/:episodeId?"
                         element={
-                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><Episodes /></Suspense></PageWrapper>
+                            <PageWrapper navigationType={navigationType}><Suspense fallback={routeFallback}><WatchRoute /></Suspense></PageWrapper>
                         } />
                     <Route path="/search"
                         element={

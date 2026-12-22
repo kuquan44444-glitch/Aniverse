@@ -1,5 +1,8 @@
 import React,{useEffect,useRef,useState,useCallback} from 'react';
-import {useLocation} from 'react-router-dom';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {FaPlay,FaSearch,FaServer} from 'react-icons/fa';
+import {MdVideoLibrary} from 'react-icons/md';
+import {fetchCardAnimeData} from '../redux/apifetch/GetanimeDataSlice';
 import {useDispatch,useSelector} from 'react-redux';
 import {selectUser} from '../redux/apifetch/AuthSlicer';
 import {addToHistory} from '../redux/apifetch/userAnime';
@@ -29,7 +32,7 @@ function OfficialFrame({episode,track,onPlaying}){
  useEffect(()=>{
    const node=document.createElement('iframe');
    node.className='h-full w-full';node.title=episode.title;
-   node.src='https://www.youtube.com/embed/'+episode.videoId+'?'+new URLSearchParams({rel:'0',playsinline:'1',enablejsapi:'1',origin:location.origin});
+   node.src='https://www.youtube.com/embed/'+episode.videoId+'?'+new URLSearchParams({autoplay:'1',rel:'0',playsinline:'1',enablejsapi:'1',origin:location.origin});
    node.referrerPolicy='strict-origin-when-cross-origin';
    node.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
    node.allowFullscreen=true;host.current.appendChild(node);frame.current=node;
@@ -42,7 +45,9 @@ function OfficialFrame({episode,track,onPlaying}){
    const node=frame.current;
    youtubeApi().then(YT=>{
      if(!active||frame.current!==node||!node.isConnected)return;
-     playerRef.current=new YT.Player(node,{events:{onStateChange:event=>{
+     playerRef.current=new YT.Player(node,{events:{onReady:event=>{
+       if(frame.current===node&&event.target.getPlayerState?.()===YT.PlayerState.PLAYING)callback.current?.();
+     },onStateChange:event=>{
        if(frame.current===node&&event.data===YT.PlayerState.PLAYING)callback.current?.();
      }}});
    }).catch(()=>{});
@@ -51,52 +56,106 @@ function OfficialFrame({episode,track,onPlaying}){
  return <div ref={host} className="h-full w-full"/>;
 }
 
-export default function OfficialEpisodePlayer({animeId,anime,onAvailability,navigationType}){
+// Original Episodes layout: video at the top, title, current source and
+// responsive episode cards below. YouTube retains its native controls.
+export default function OfficialEpisodePlayer({animeId}){
  const series=getOfficialSeries(animeId);
- const [episodes,setEpisodes]=useState(()=>verifiedEpisodes(animeId));
- const [selected,setSelected]=useState(null);
- const [automatic,setAutomatic]=useState(false);
+ const [catalog,setCatalog]=useState(()=>({episodes:verifiedEpisodes(animeId),automatic:false,loading:true}));
+ const [search,setSearch]=useState('');
  const user=useSelector(selectUser),dispatch=useDispatch();
- const location=useLocation(),resume=useRef(false);
+ const location=useLocation(),navigate=useNavigate();
  const saved=useRef(new Set());
+ const raw=useSelector(state=>state.AnimeData.CardAnimeData?.data?.data?.anime?.info);
+ const anime=raw?.id===animeId?raw:null;
+ const poster=anime?.poster||'/anime-placeholder.svg';
+ const requested=new URLSearchParams(location.search).get('episode');
+ const {episodes,automatic,loading}=catalog;
+ const first=useRef(episodes[0]?.videoId);
+ const episode=requested
+   ?(validVideoId(requested)?episodes.find(e=>e.videoId===requested):null)
+   :episodes.find(e=>e.videoId===first.current)||episodes[0];
+ useEffect(()=>{
+   if(series&&!anime)dispatch(fetchCardAnimeData(animeId));
+   // Detail metadata is optional: the verified video can open immediately.
+ },[animeId,series,!!anime,dispatch]);
  useEffect(()=>{
    const controller=new AbortController();let active=true;
-   const seed=verifiedEpisodes(animeId);setEpisodes(seed);onAvailability?.(seed.length>0);
    if(series){
-    fetch('/api/anime/official-episodes/'+encodeURIComponent(animeId),{signal:controller.signal}).then(r=>r.ok?r.json():null).then(data=>{
-      if(!active||!Array.isArray(data?.episodes))return;
-      const next=data.episodes.filter(e=>validVideoId(e.videoId)&&Number.isInteger(e.number)&&e.number>0);
-      setEpisodes(next);setAutomatic(data.automatic===true);onAvailability?.(next.length>0);
-    }).catch(()=>{});
+    fetch('/api/anime/official-episodes/'+encodeURIComponent(animeId),{signal:controller.signal})
+      .then(r=>r.ok?r.json():null)
+      .then(data=>{
+        if(!active)return;
+        if(!Array.isArray(data?.episodes)){setCatalog(prev=>({...prev,loading:false}));return;}
+        const next=data.episodes.filter(e=>validVideoId(e.videoId)&&Number.isInteger(e.number)&&e.number>0)
+          .sort((a,b)=>a.number-b.number);
+        setCatalog({episodes:next,automatic:data.automatic===true,loading:false});
+      }).catch(()=>{if(active)setCatalog(prev=>({...prev,loading:false}));});
    }
    return()=>{active=false;controller.abort();};
- },[animeId,series,onAvailability]);
- useEffect(()=>{
-   if(resume.current)return;
-   const id=location.state?.officialVideoId;
-   if(!validVideoId(id)||!episodes.some(e=>e.videoId===id))return;
-   resume.current=true;setSelected(id);
-   if(navigationType==='POP')return;
-   const frame=requestAnimationFrame(()=>document.getElementById('official-episodes')?.scrollIntoView({block:'start',behavior:'smooth'}));
-   return()=>cancelAnimationFrame(frame);
- },[episodes,location.state?.officialVideoId,navigationType]);
- const episode=episodes.find(e=>e.videoId===selected);
+ },[animeId,series]);
  const onPlaying=useCallback(()=>{
-   if(!user?.token||!episode||!anime||!series)return;
-   const key=(user.id||user._id||user.username)+':'+episode.videoId;
+   if(!user?.token||!episode||!series)return;
+   const key=(user.userId||user.id||user._id||user.username)+':'+episode.videoId;
    if(saved.current.has(key))return;
    saved.current.add(key);
-   dispatch(addToHistory({token:user.token,animeId,animeName:series.title,episodeId:episode.videoId,episodeNumber:episode.number,server:'YouTube',category:series.language.includes('lồng tiếng')?'dub':'sub',EpisodeImage:anime.poster})).then(result=>{if(!addToHistory.fulfilled.match(result))saved.current.delete(key);});
- },[user,episode,anime,series,animeId,dispatch]);
+   dispatch(addToHistory({token:user.token,animeId,animeName:series.title,episodeId:episode.videoId,episodeNumber:episode.number,server:'YouTube',category:series.language.includes('lồng tiếng')?'dub':'sub',EpisodeImage:poster})).then(result=>{if(!addToHistory.fulfilled.match(result))saved.current.delete(key);});
+ },[user,episode,poster,series,animeId,dispatch]);
+ const choose=e=>{
+   if(e.videoId===episode?.videoId)return;
+   const params=new URLSearchParams(location.search);params.set('episode',e.videoId);
+   navigate({pathname:location.pathname,search:'?'+params.toString()},{replace:true,state:{preservePlaybackScroll:true}});
+ };
  if(!series)return null;
- return <section id="official-episodes" className="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-white scroll-mt-24">
-  <h2 className="text-xl sm:text-2xl font-bold text-[#f47521] mb-3">Xem anime bản quyền tại đây</h2>
-  <p className="text-sm text-gray-300 mb-3">Nguồn: {series.publisher} · {series.language}. Phát bằng YouTube, có thể thay đổi theo quyền phát hành tại khu vực của bạn.</p>
-  {episodes.length>0?<><div className="rounded-xl overflow-hidden bg-gray-950 border border-gray-800 aspect-video">
-   {episode?<OfficialFrame key={episode.videoId} episode={episode} track={!!user?.token} onPlaying={onPlaying}/>:
-   <div className="h-full flex flex-col items-center justify-center gap-3 px-4 text-center"><p>Chọn tập để mở trình phát chính thức</p><button className="bg-[#f47521] rounded-lg py-2 px-4 text-black font-bold" onClick={()=>setSelected(episodes[0].videoId)}>Phát tập {episodes[0].number}</button></div>}
-  </div><div className="flex flex-wrap gap-2 mt-4">{episodes.map(e=><button key={e.videoId} type="button" aria-pressed={selected===e.videoId} onClick={()=>setSelected(e.videoId)} className={`rounded-lg px-4 py-2 border ${selected===e.videoId?'bg-[#f47521] text-black border-[#f47521]':'border-gray-700 bg-gray-900'}`}>Tập {e.number}</button>)}</div>
-  {episode&&<a className="inline-block mt-3 text-[#f47521] text-sm" href={`https://www.youtube.com/watch?v=${episode.videoId}`} target="_blank" rel="noopener noreferrer">Mở video gốc trên YouTube nếu trình phát không khả dụng</a>}
-  <p className="text-xs text-gray-400 mt-3">{automatic?'Danh sách cập nhật qua YouTube Data API.':'Các tập đã đối chiếu nguồn phát hành chính thức.'} Không phải toàn bộ phim đều đã có tập.</p></>:<p className="text-gray-400">Chưa có tập có thể phát từ kênh chính thức.</p>}
- </section>;
+ const term=search.trim();
+ const shown=episodes.filter(e=>!term||(/^\d+$/.test(term)?String(e.number).includes(term):e.title.toLowerCase().includes(term.toLowerCase())));
+ return <div className="min-h-screen mt-1 text-white font-['Crunchyroll_Atyp',_sans-serif] pt-16" id="official-watch-page">
+  <div className="w-full">
+   <div className="w-full max-w-screen-lg py-4 mx-auto">
+    <div id="official-episodes" className="relative w-full aspect-video min-h-[200px] bg-black">
+     {episode?<OfficialFrame key={episode.videoId} episode={episode} track={!!user?.token} onPlaying={onPlaying}/>:
+       <div className="flex items-center justify-center h-full text-center px-4 text-gray-300">{loading?'Đang tải tập phim…':'Tập này chưa có nguồn phát khả dụng.'}</div>}
+    </div>
+   </div>
+  </div>
+  <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+   <div className="mb-8">
+    <div className="flex gap-2">
+      <div className="w-1 h-10 bg-[#f47521] rounded-full"></div>
+      <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-200 mb-3">{episode?.title||series.title}</h1>
+    </div>
+    <div className="flex items-center gap-4 text-gray-400 text-sm flex-wrap">
+     {episode&&<span className="bg-gray-800/60 flex gap-2 px-2 py-2 rounded-md text-xs"><MdVideoLibrary className="text-[#f47521]" size={16}/>Tập {episode.number}</span>}
+     <Link to={`/anime/${animeId}`} className="text-[#f47521] text-sm">Quay lại thông tin anime</Link>
+    </div>
+   </div>
+   <div className="mb-8">
+    <div className="bg-gray-900/50 backdrop-blur-[.1px] border border-gray-700/50 rounded-xl px-4 py-3 flex items-center justify-between mb-2 shadow">
+     <div className="flex flex-col">
+      <div className="flex w-full items-center gap-3"><FaServer className="text-[#f47521] text-lg"/><span className="font-bold text-white text-base uppercase">YouTube</span><span className="ml-2 bg-gray-800/60 text-xs text-white px-2 py-0.5 rounded font-semibold uppercase tracking-wide">{series.language}</span></div>
+      <div className="text-gray-300 text-xs mt-2">Nguồn: {series.publisher}. Phát hành tùy khu vực.</div>
+      {episode&&<a href={`https://www.youtube.com/watch?v=${episode.videoId}`} target="_blank" rel="noopener noreferrer" className="text-[#f47521] mt-2 text-xs">Mở video gốc trên YouTube nếu trình phát không khả dụng</a>}
+     </div>
+    </div>
+   </div>
+   <div className="mt-8">
+     <div className="flex flex-wrap gap-3 items-center justify-between mb-4">
+       <h2 className="text-xl md:text-2xl font-bold text-gray-200">Danh sách tập phim ({episodes.length})</h2>
+       {episodes.length>0&&<div className="relative"><input aria-label="Tìm tập phim" placeholder="Tìm tập phim" value={search} onChange={e=>setSearch(e.target.value)} className="bg-gray-900/80 border-2 border-gray-700 text-sm text-white rounded-xl pr-9 pl-3 py-1.5 focus:outline-none focus:border-[#f47521] transition-all duration-300 w-40 h-9"/><FaSearch className="absolute right-3 top-3 text-gray-400" size={14}/></div>}
+     </div>
+     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+       {shown.map(e=><button type="button" key={e.videoId} aria-label={`Tập ${e.number}`} aria-pressed={e.videoId===episode?.videoId} onClick={()=>choose(e)}
+        className={`relative group flex items-center bg-gray-900/70 rounded-lg border-gray-800 hover:bg-gray-900/85 border hover:ring-2 hover:ring-[#f47521] hover:text-[#f47521] transition-all duration-300 cursor-pointer h-20 min-h-[80px] text-left ${e.videoId===episode?.videoId?'ring-2 ring-[#f47521] text-[#f47521]':'text-white'}`}>
+         <div className="relative w-24 md:w-28 min-w-[96px] h-full overflow-hidden rounded-lg bg-gray-800">
+          <img src={poster} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover block group-hover:scale-150 transition-all duration-700" draggable={false}/>
+          <div className="absolute bottom-1 left-1 bg-[#181818] text-[#f47521] text-[10px] font-semibold px-2 py-0.5 rounded shadow">Tập {e.number}</div>
+          <div className="w-full h-full bg-black/70 flex items-center justify-center absolute top-0 left-0 group-hover:opacity-100 opacity-0 transition-all duration-500"><FaPlay/></div>
+         </div>
+         <div className="flex-1 flex flex-col justify-center px-2 py-1 min-w-0"><span className="text-sm truncate">{e.title}</span></div>
+       </button>)}
+     </div>
+     {!shown.length&&<p className="text-gray-400 text-sm py-4">{episodes.length?'Không tìm thấy tập phù hợp.':'Chưa có tập có thể phát từ kênh chính thức.'}</p>}
+     <p className="text-xs text-gray-400 mt-4">{automatic?'Danh sách cập nhật qua YouTube Data API.':'Các tập đã đối chiếu nguồn phát hành chính thức.'} Không phải toàn bộ phim đều đã có tập.</p>
+   </div>
+  </div>
+ </div>;
 }

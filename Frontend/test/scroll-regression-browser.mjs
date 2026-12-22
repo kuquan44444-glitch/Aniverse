@@ -42,7 +42,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const snap=p=>p.evaluate(()=>({y:Math.round(scrollY),h:document.documentElement.scrollHeight,iframe:!!document.querySelector('#official-episodes iframe'),top:Math.round(document.querySelector('#official-episodes')?.getBoundingClientRect().top||0)}));
 const tap=async(p,loc)=>{
  const r=await loc.boundingBox();
- assert.ok(r&&r.y>=0&&r.y+r.height<=850,'target must already be visible');
+ assert.ok(r&&r.y>=0&&r.y+r.height<=850,'target must already be visible '+JSON.stringify(r));
  await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
 };
 try{
@@ -50,13 +50,13 @@ try{
    const {page:p,errors,homeGate}=await pageFor(390,mode);
    await p.goto(base+'/anime/tenrai-5114');
    await p.getByRole('button',{name:'XEM PHIM',exact:true}).filter({visible:true}).first().click();
-   await wait(1000);
-   await tap(p,p.getByRole('button',{name:'Phát tập 1',exact:true}));
+   await p.waitForURL('**/episodes/tenrai-5114/**');
    await p.locator('#official-episodes iframe').waitFor();
    await wait(300);
-   const before=await snap(p);
    await tap(p,p.frameLocator('#official-episodes iframe').getByText('Play',{exact:true}));
-   await tap(p,p.getByRole('button',{name:'Tập 2',exact:true}));
+   const second=p.getByRole('button',{name:'Tập 2',exact:true});await second.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await wait(350);
+   const before=await snap(p);
+   await tap(p,second);
    await wait(600);
    const after=await snap(p);
    assert.equal(after.y,before.y,JSON.stringify({before,after}));
@@ -92,7 +92,7 @@ try{
  await cat.getByRole('button',{name:'Thử lại',exact:true}).click();await cat.getByText('Chưa có anime trong danh mục này.').waitFor();
  assert.equal(errors.length,0);pass('category error, retry and empty');await cat.close();}
  const {page:p,historyPosts}=await pageFor(390,'history');
- await p.goto(base+'/anime/tenrai-5114');await p.getByRole('button',{name:'XEM PHIM',exact:true}).filter({visible:true}).first().click();await p.getByRole('button',{name:'Phát tập 1',exact:true}).click();
+ await p.goto(base+'/anime/tenrai-5114');await p.getByRole('button',{name:'XEM PHIM',exact:true}).filter({visible:true}).first().click();await p.waitForURL('**/episodes/tenrai-5114/**');
  await p.waitForFunction(()=>typeof window.__ytEmit==='function');assert.equal(historyPosts.length,0);
  await p.evaluate(()=>{window.__ytEmit(3);window.__ytEmit(5);});await wait(150);assert.equal(historyPosts.length,0);
  await p.evaluate(()=>{window.__ytEmit(1);window.__ytEmit(1);});await wait(400);assert.equal(historyPosts.length,1);assert.equal(historyPosts[0].episodeId,'36cI5h2gKM4');
@@ -100,9 +100,9 @@ try{
  await p.goto(base+'/');
  const historyCard=p.locator('#history').getByText('Tập 1',{exact:false}).first();
  await historyCard.waitFor({timeout:20000});await historyCard.click();
- await p.waitForURL('**/anime/tenrai-5114');
+ await p.waitForURL('**/episodes/tenrai-5114/**');
  await p.locator('#official-episodes iframe').waitFor({timeout:20000});
  assert.match(await p.locator('#official-episodes iframe').getAttribute('src'),/36cI5h2gKM4/);
- pass('history resumes verified YouTube episode in detail, never retired route');await p.close();
+ pass('history resumes verified YouTube episode on dedicated watch route');await p.close();
  console.log(count+' browser regression groups passed');
 }finally{await browser.close();}

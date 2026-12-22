@@ -138,7 +138,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                     <div 
                                     onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes) navigate(`/episodes/${encodeURIComponent(id)}/${encodeURIComponent(name)}`); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
@@ -278,7 +278,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                             <div className="flex flex-wrap items-center gap-3">
                                 <button onClick={
                                     () => {
-                                        if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
+                                        if (metadataOnly) { if (hasEmbeddedEpisodes) navigate(`/episodes/${encodeURIComponent(id)}/${encodeURIComponent(name)}`); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                             }/${name}`)
                                         dispatch(clearEpisodeImage());
@@ -501,7 +501,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                 <div className="flex flex-wrap items-center gap-4 mb-5">
                                     <button onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes) navigate(`/episodes/${encodeURIComponent(id)}/${encodeURIComponent(name)}`); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
@@ -614,7 +614,7 @@ export default function Season({ data, hasEmbeddedEpisodes=false }) {
                                     <div 
                                     onClick={
                                         () => {
-                                            if (metadataOnly) { if (hasEmbeddedEpisodes) document.getElementById("official-episodes")?.scrollIntoView({behavior:"smooth"}); return; }
+                                            if (metadataOnly) { if (hasEmbeddedEpisodes) navigate(`/episodes/${encodeURIComponent(id)}/${encodeURIComponent(name)}`); return; }
                                             navigate(`/episodes/${id || malId || anilistId
                                                 }/${name}`)
                                             dispatch(clearEpisodeImage());
