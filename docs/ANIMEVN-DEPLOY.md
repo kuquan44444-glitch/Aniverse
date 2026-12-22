@@ -1,5 +1,5 @@
 # AnimeVN trên Cloudflare Pages
-- Nguồn danh mục: Tenrai v1 (https://api.tenrai.org/documentation). Kiểm tra ngày 22/12/2026: search, top và detail đều trả 200 JSON.
+- Nguồn danh mục: Tenrai v1 (https://api.tenrai.org/documentation). Trình duyệt dùng API công khai có CORS; Pages gọi upstream không đáng tin cậy theo tài liệu Tenrai và thực tế trả 502, nên không ép mọi truy vấn qua Workers. Không dùng key hay vượt giới hạn. Kiểm tra ngày 22/12/2026: search, top và detail đều trả 200 JSON.
 - Chuyển trang chủ, danh mục, tìm kiếm, thể loại và thông tin anime sang Tenrai; ID `tenrai-<MAL ID>`. Hiển thị dữ liệu và liên kết chính thức, không có URL video trực tiếp. Hiện nguồn phát cũ đã ngừng, proxy URL tùy ý được đóng trên Pages. Liên kết xem chính thức phụ thuộc khu vực và quyền truy cập; không giả định phụ đề hoặc tập có sẵn khi API không cung cấp.
 - Giữ giao diện Việt hóa. Nội dung riêng (tiêu đề, mô tả) có thể là tiếng Anh/Nhật tùy dữ liệu Tenrai.
 - D1: dự án mới `animevn`, binding `DB` tới cơ sở dữ liệu `animevn-d1`. Áp dụng `Backend/migrations/0001_d1_account.sql`. Giữ secret `AUTH_SECRET` đã tạo ổn định. Không chép/xóa dữ liệu MongoDB cũ vì chưa có kết nối xuất dữ liệu.

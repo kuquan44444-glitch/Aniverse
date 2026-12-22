@@ -137,7 +137,7 @@ async function handleAuth(req,env,db,path,method){
  const u=await userFromRequest(req,env,db);
  if(method==='GET'&&path==='/api/auth/profile')return json({success:true,data:publicUser(u)});
  if(method==='DELETE'&&path==='/api/auth/delete'){
-  const b=await body(req);if(b.userId&&b.userId!==u.id)throw error(403,'Không có quyền thực hiện.');
+  const b=req.headers.get('Content-Type')?.toLowerCase().includes('application/json')?await body(req):{};if(b.userId&&b.userId!==u.id)throw error(403,'Không có quyền thực hiện.');
   await db.batch([stmt(db,'DELETE FROM user_anime_lists WHERE user_id=?',u.id),stmt(db,'DELETE FROM user_watch_history WHERE user_id=?',u.id),stmt(db,'DELETE FROM user_chat_messages WHERE user_id=?',u.id),stmt(db,'DELETE FROM accounts WHERE id=?',u.id)]);
   return json({success:true,message:'Đã xóa tài khoản.'});
  }

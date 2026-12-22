@@ -9,7 +9,14 @@ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePa
 try{for(const width of [390,1365]){
  const page=await browser.newPage({viewport:{width,height:900}});let fail=false;const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
-  const u=new URL(route.request().url());if(u.pathname.startsWith('/api/')){
+  const u=new URL(route.request().url());
+  if(u.origin==='https://api.tenrai.org'){
+   const headers={'access-control-allow-origin':'*','content-type':'application/json'};
+   if(fail)return route.fulfill({status:502,json:{error:'fixture'},headers});
+   const data=u.pathname.endsWith('/full')?m:u.pathname.includes('/genres/anime')?[{name:'Fantasy',mal_id:10}]:[m];
+   return route.fulfill({json:{data,pagination:{has_next_page:false}},headers});
+  }
+  if(u.pathname.startsWith('/api/')){
    let path=u.pathname,data;if(path.endsWith('/getdata'))data=home;else if(path.endsWith('/suggest'))data={suggestions:[c]};else if(path.endsWith('/search'))data={animes:[c],searchFilters:{}};else if(path.includes('/animedata/tenrai-'))data=detail;else data={animes:[c],hasNextPage:false};
    if(fail&&path.includes('/tenrai/'))return route.fulfill({status:502,json:{success:false,message:'Lỗi'},headers:{'access-control-allow-origin':'*'}});
    return route.fulfill({json:{success:true,data:{data}},headers:{'access-control-allow-origin':'*'}});

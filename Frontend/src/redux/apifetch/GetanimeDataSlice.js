@@ -1,3 +1,6 @@
+import {createTenrai} from '../../../../Backend/services/tenrai.js';
+const tenraiBrowser=createTenrai();
+const wrapCatalog=async result=>({success:true,data:{data:await result}});
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
@@ -7,8 +10,7 @@ const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:6789';
 export const fetchAnimeData = createAsyncThunk(
   'AnimeData/fetchAnimeData',
   async () => {
-    const response = await axios.get(`${backendUrl}/api/anime/getdata`);
-    return response.data;
+    return wrapCatalog(tenraiBrowser.home());
   }
 );
 
@@ -16,23 +18,21 @@ export const fetchAnimeData = createAsyncThunk(
 export const fetchCategoryAnimeData = createAsyncThunk(
   'AnimeData/fetchCategoryAnimeData',
   async ({ name, page }) => {
-    const response = await axios.get(`${backendUrl}/api/anime/category/${name}/${page}`);
-    return response.data;
+    return wrapCatalog(tenraiBrowser.category(name,page));
   }
 );
 
 export const fetchGenreAnimeData = createAsyncThunk(
   'AnimeData/fetchGenreAnimeData',
   async ({ name, page }) => {
-    const genre = name.split(' ').join('-');
-    const response = await axios.get(`${backendUrl}/api/anime/genre/${genre}/${page}`);
-    return response.data;
+    return wrapCatalog(tenraiBrowser.genre(name,page));
   }
 );
 
 export const fetchCardAnimeData = createAsyncThunk(
   'CardAnimeData/fetchCardAnimeData',
   async (id) => {
+    if (String(id).startsWith("tenrai-")) return wrapCatalog(tenraiBrowser.detail(id));
     const response = await axios.get(`${backendUrl}/api/anime/animedata/${id}`);
     return response.data;
   }
@@ -41,8 +41,7 @@ export const fetchCardAnimeData = createAsyncThunk(
 export const fetchProducerAnimeData = createAsyncThunk(
   'AnimeData/fetchProducerAnimeData',
   async ({ name, page }) => {
-    const response = await axios.get(`${backendUrl}/api/anime/producer/${name}/${page}`);
-    return response.data;
+    return wrapCatalog(tenraiBrowser.producer(name,page));
   }
 );
 
@@ -83,10 +82,8 @@ export const fetchEpisodesStreamLink = createAsyncThunk(
 export const fetchSearchSuggestions = createAsyncThunk(
   'AnimeData/fetchSearchSuggestions',
   async ({ q, source, filters = {} }) => {
-    const response = source === 'animapper'
-      ? await axios.get(`${backendUrl}/api/anime/animapper/suggest`, { params: { q } })
-      : await axios.get(`${backendUrl}/api/anime/tenrai/suggest`, { params: { q } });
-    return response.data;
+    if (source !== "animapper") return wrapCatalog(tenraiBrowser.search(q,{},5).then(x=>({suggestions:x.animes})));
+    const response = await axios.get(`${backendUrl}/api/anime/animapper/suggest`, { params: { q } }); return response.data;
   }
 );
 
@@ -94,10 +91,8 @@ export const fetchSearchSuggestions = createAsyncThunk(
 export const fetchSearchResults = createAsyncThunk(
   'AnimeData/fetchSearchResults',
   async ({ q, source, filters = {} }) => {
-    const response = source === 'animapper'
-      ? await axios.get(`${backendUrl}/api/anime/animapper/search`, { params: { q } })
-      : await axios.get(`${backendUrl}/api/anime/tenrai/search`, { params: { ...filters, q } });
-    return response.data;
+    if (source !== "animapper") return wrapCatalog(tenraiBrowser.search(q, filters));
+    const response = await axios.get(`${backendUrl}/api/anime/animapper/search`, { params: { q } }); return response.data;
   }
 );
 
