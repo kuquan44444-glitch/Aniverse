@@ -1,8 +1,8 @@
 import { viLabel } from '../i18n/vi.js';
-import React, { useRef, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Title from "./Title";
 import { FaHeart, FaBookmark, FaPlay } from "react-icons/fa";
-import { MdVideoLibrary, MdVerified, MdSecurity } from "react-icons/md";
+import { MdVideoLibrary, MdSecurity } from "react-icons/md";
 import InfiniteScroll from "react-infinite-scroll-component";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -15,7 +15,7 @@ import { useToast } from './Toast';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import LoadingAnimation from "./LoadingAnimation";
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 export default function AnimeCards({
   data,
@@ -26,8 +26,7 @@ export default function AnimeCards({
 }) {
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
-  const { success, error, loading, dismiss } = useToast();
-  const scrollRef = useRef(null);
+  const { success, error } = useToast();
   const safeData = Array.isArray(data) ? data : [];
 
   const handleAddToFavorites = async (item) => {
@@ -82,11 +81,27 @@ export default function AnimeCards({
   };
 
   const navId = name ? name.replace(/\s+/g, '-') : 'animecards';
-  let swiperData = safeData;
-  if (scroll && safeData.length > 1 && safeData.length <= 6) {
-    swiperData = Array(3).fill(safeData).flat();
-  }
   const [swiper,setSwiper]=useState(null);
+  const [capacity,setCapacity]=useState(Infinity);
+  // Count even a partially visible slide, as Swiper does in auto mode.
+  // Short rows stay finite on all viewport sizes; large rows loop only when
+  // the real container can hold fewer cards than the available data.
+  useEffect(()=>{
+    if(!scroll||!swiper||swiper.destroyed)return;
+    const el=swiper.el;
+    const measure=()=>{
+      const slide=el.querySelector('.swiper-slide');
+      const width=slide?.getBoundingClientRect().width;
+      if(width>0&&el.clientWidth>0)setCapacity(Math.ceil(el.clientWidth/(width+30)));
+    };
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(el);
+    const slide=el.querySelector('.swiper-slide');
+    if(slide)observer.observe(slide);
+    return()=>observer.disconnect();
+  },[scroll,swiper,safeData.length]);
+  const loop=safeData.length>Math.max(6,capacity);
   // Autoplay is allowed only in view. A deliberate user gesture keeps priority.
   useEffect(()=>{
     if(!scroll||!swiper||swiper.destroyed)return;
@@ -94,7 +109,7 @@ export default function AnimeCards({
     let visible=false,hover=false,touch=false,resumeTimer;
     const sync=()=>{
       if(swiper.destroyed)return;
-      if(safeData.length>1&&visible&&!hover&&!touch&&!document.hidden&&!reduce.matches)swiper.autoplay.start();
+      if(safeData.length>1&&!swiper.isLocked&&visible&&!hover&&!touch&&!document.hidden&&!reduce.matches)swiper.autoplay.start();
       else swiper.autoplay.stop();
     };
     const pause=()=>{clearTimeout(resumeTimer);touch=true;sync();};
@@ -108,17 +123,18 @@ export default function AnimeCards({
     window.addEventListener('pointerup',release,{passive:true});
     window.addEventListener('pointercancel',release,{passive:true});
     document.addEventListener('visibilitychange',sync);
+    swiper.on("lock unlock resize",sync);
     reduce.addEventListener?.('change',sync);
-    return()=>{observer.disconnect();clearTimeout(resumeTimer);if(!swiper.destroyed)swiper.autoplay.stop();
+    return()=>{observer.disconnect();clearTimeout(resumeTimer);if(!swiper.destroyed){swiper.autoplay.stop();swiper.off('lock unlock resize',sync);}
       el.removeEventListener('pointerenter',enter);el.removeEventListener('pointerleave',leave);
       el.removeEventListener('pointerdown',pause);window.removeEventListener('pointerup',release);window.removeEventListener('pointercancel',release);
       document.removeEventListener('visibilitychange',sync);reduce.removeEventListener?.('change',sync);
     };
-  },[scroll,swiper,safeData.length]);
+  },[scroll,swiper,safeData.length,loop]);
 
   const renderCard = (item, index) => (
     <Link to={`/anime/${item.id}`} key={index}>
-      <motion.div
+      <Motion.div
         {...(!scroll ? {
           initial: { opacity: 0, y: 60 },
           whileInView: { opacity: 1, y: 0 },
@@ -214,7 +230,7 @@ export default function AnimeCards({
             </div>
           </div>
         </div>
-      </motion.div>
+      </Motion.div>
     </Link>
   );
 
@@ -229,7 +245,7 @@ export default function AnimeCards({
           <div className="pointer-events-none absolute right-0 top-0 h-full w-10 z-20 bg-gradient-to-l from-black via-black/10 to-transparent" />
           <Swiper
             modules={[Navigation, Autoplay]}
-            loop={safeData.length>1}
+            loop={loop}
             autoplay={{
               delay: 2200,
               disableOnInteraction: true,
@@ -260,9 +276,9 @@ export default function AnimeCards({
             resistanceRatio={0.85}
             className="pb-4 rounded-2xl bg-transparent relative z-10" style={{touchAction:"pan-y"}}
           >
-            {swiperData.map((item, index) => (
+            {safeData.map((item, index) => (
               <SwiperSlide key={index} className="!w-[140px] sm:!w-[180px] md:!w-[200px] lg:!w-[230px] xl:!w-[270px] flex-shrink-0 snap-start">
-                {renderCard(item, index % safeData.length)}
+                {renderCard(item, index)}
               </SwiperSlide>
             ))}
           </Swiper>
